@@ -4,20 +4,20 @@ OttoWM is a headless agent that offers several workspaces on the native macOS Sp
 
 ## Vocabulary
 
-| Concept        | Meaning                                                                                                                                                                             |
-|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Native Space   | A macOS space. OttoWM uses one per display, the one in front when it starts or when the display is added. A window on another Space is ignored.                                     |
-| Desktop        | The native Space OttoWM controls on one display, and the component that moves windows on it.                                                                                        |
-| Workspace      | A numbered set of windows. It exists as soon as an action names it.                                                                                                                 |
-| Managed window | A window that belongs to a workspace.                                                                                                                                               |
-| Display        | A connected display, identified across plugs by its CoreGraphics UUID. The primary display is the first `NSScreen.screens` returns.                                                 |
-| Arrangement    | The connected displays, the primary first. A frame is on the display that holds the larger part of it, the rule macOS uses to give a window a Space, else on the nearest one.       |
-| Active display | The display of the focused window, else the one `NSScreen.main` returns. Bindings act on it.                                                                                        |
-| Hidden edge    | A 1pt sliver at the bottom right of a display. Windows not in the current workspace park there.                                                                                     |
-| Tab group      | The windows macOS shows as tabs of one window. See [Tabbed windows](#tabbed-windows).                                                                                               |
-| Window id      | The `CGWindowID` of a window, stable for the window's life.                                                                                                                         |
-| Frame          | A rect in top-left coordinates.                                                                                                                                                     |
-| Operation      | One unit of engine work. The focused window and the on-screen window list are read at most once in it.                                                                              |
+| Concept             | Meaning                                                                                                                                                                       |
+|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Native Space        | A macOS space. OttoWM uses one per display, the one in front when it starts or when the display is added. A window on another Space is ignored.                               |
+| Desktop             | The native Space OttoWM controls on one display, and the component that moves windows on it.                                                                                  |
+| Workspace           | A numbered set of windows. It exists as soon as an action names it.                                                                                                           |
+| Managed window      | A window that belongs to a workspace.                                                                                                                                         |
+| Display             | A connected display, identified across plugs by its CoreGraphics UUID. The primary display is the first `NSScreen.screens` returns.                                           |
+| Display arrangement | The connected displays, the primary first. A frame is on the display that holds the larger part of it, the rule macOS uses to give a window a Space, else on the nearest one. |
+| Active display      | The display of the focused window, else the one `NSScreen.main` returns. Bindings act on it.                                                                                  |
+| Hidden edge         | A 1pt sliver at the bottom right of a display. Windows not in the current workspace park there.                                                                               |
+| Tab group           | The windows macOS shows as tabs of one window. See [Tabbed windows](#tabbed-windows).                                                                                         |
+| Window id           | The `CGWindowID` of a window, stable for the window's life.                                                                                                                   |
+| Frame               | A rect in top-left coordinates.                                                                                                                                               |
+| Operation           | One unit of engine work. The focused window and the on-screen window list are read at most once in it.                                                                        |
 
 ## Level 1: System context
 
@@ -102,7 +102,7 @@ flowchart LR
     Hotkeys -->|Action| Displays
     RunningApplicationsObserver -->|WindowEvent| Displays
     Screens -->|"all, active, screen parameters change"| Displays
-    Displays -->|"display(of: frame)"| Arrangement
+    Displays -->|"display(of: frame)"| DisplayArrangement
     Displays -->|"focused, frames, snapshot, scoped"| WindowSystem
     Displays -->|"Action, WindowEvent, change, release, assign, absorb"| Engine
 ```
@@ -116,7 +116,7 @@ Per display: `Engine` and its parts, `Workspaces`, `ParkedWindows`, `OriginalFra
 ```mermaid
 flowchart LR
     Engine --> Navigation & FullScreenReturns & WindowEnrollment & WindowPlacement & ArrangedWindows
-    ArrangedWindows --> WindowPlacement & Tall
+    ArrangedWindows --> WindowPlacement & Tall & Ocd
     Engine --> Neighbors
     FullScreenReturns --> Navigation
     Navigation --> WindowEnrollment --> WindowPlacement
@@ -205,7 +205,7 @@ flowchart LR
 | `WindowEnrollment`            | Engine    | Enrolls a window announced before it was on screen, retrying the read for a moment.                                            |
 | `Navigation`                  | Engine    | Restores the focus after a change, and follows the user to the workspace they focused.                                         |
 | `FullScreenReturns`           | Engine    | Notices a window back from full screen on every event, and polls after a Space change.                                         |
-| `ArrangedWindows`             | Engine    | Arranges the workspace, learns the minimum and fixed sizes windows keep, and turns resize, move and maximize into changes.     |
+| `ArrangedWindows`             | Engine    | Arranges a workspace in a layout, learns the sizes windows keep, turns maximize, and resize and move in a tall, into changes.  |
 | `Desktop`                     | Engine    | The protocol the engine moves, parks and focuses windows on one display through.                                               |
 | `WindowSystem`                | Engine    | The focused window, the on-screen window frames, and the tab count of a window. A scoped copy sees one display.                |
 | `Window`                      | Engine    | The window operations the desktop needs: snapshot, frames, moves, focus, tabs.                                                 |
@@ -216,13 +216,16 @@ flowchart LR
 | `Step`                        | Model     | One move of a window by the spacing, kept within the screen.                                                                   |
 | `Resize`                      | Model     | One resize of a window by the spacing from its top left corner, kept within the screen.                                        |
 | `Half`                        | Model     | One side of a rect, taking half of it, with the gap kept between the two halves.                                               |
+| `Arrangement`                 | Model     | The slots a layout gives the windows of a workspace, fitted to their minimum and fixed sizes.                                  |
 | `Tall`                        | Model     | A main window beside a stack column: the slots, how a resize or a swap changes them, and how they fit minimum sizes.           |
+| `Ocd`                         | Model     | The windows lined up where they stand: their frames cut into parts side by side, centered, shrunk to fit the screen.           |
+| `Shares`                      | Model     | Lengths in proportion to weights, each held at its floor.                                                                      |
 | `WorkArea`                    | Model     | Where a frame change sends a window on a display, and the outcome to record.                                                   |
 | `FrameChange`                 | Model     | What a frame is asked to become: move, resize, center, maximize, tile, arrange, restore, park or unpark.                       |
 | `HiddenEdge`                  | Model     | Where a parked window sits on a display, and whether a frame sits there.                                                       |
 | `ParkedWindows`               | Model     | The windows parked at the hidden edge, and the frame each one was parked from.                                                 |
 | `OriginalFrames`              | Model     | The frame each maximized or filled window restores to, shared by its tabs.                                                     |
-| `Arrangement`                 | Model     | The connected displays, the primary first, and the display a frame is on.                                                      |
+| `DisplayArrangement`          | Model     | The connected displays, the primary first, and the display a frame is on.                                                      |
 | `DisplayLayouts`              | Model     | The last frame each window had on each display, kept after the display disconnects.                                            |
 | `Fit`                         | Model     | One frame moved between two visible frames, each axis keeping its share of the room.                                           |
 | `SavedState`                  | Model     | What the state file holds for one display, less the windows no longer open.                                                    |
@@ -364,17 +367,20 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    Displays->>Engine: handle(arrange(tall))
+    Displays->>Engine: handle(arrange(layout))
     Engine->>Navigation: focusedWindowOfCurrentWorkspace()
-    Engine->>ArrangedWindows: arrange(around: window)
+    Engine->>ArrangedWindows: arrange(layout, around: window)
     ArrangedWindows->>WindowSystem: frames(of: the arranged windows and their tabs)
-    alt every arranged window stands in its slot
+    alt every arranged window stands in its slot, in the layout asked
         ArrangedWindows->>WindowPlacement: reframe(each window, restore(its original frame))
     else
         ArrangedWindows->>WindowSystem: frames(of: the current workspace's windows that are not parked)
+        ArrangedWindows->>WindowPlacement: originalFrame(of: each window), for an arrangement in another layout
         ArrangedWindows->>WindowPlacement: reframe(each window, arrange(into: its slot))
     end
 ```
+
+A tall keeps a ratio and shares, so its slots follow the screen, and a resize, a move or a maximize of one of its windows changes it. An ocd keeps the frames it was fitted to: a resize or a move of one of its windows drops it, a maximize sends the window back to its slot, and a window on screen that it does not hold breaks it. The state file saves an arrangement beside its layout. An arrangement saved without one is a tall.
 
 ### Manual navigation
 

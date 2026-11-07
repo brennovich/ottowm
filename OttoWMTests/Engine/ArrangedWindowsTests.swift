@@ -17,6 +17,18 @@ final class ArrangedWindowsTests: EngineTestCase {
         Tall(windowIds: windowIds).slots(within: desktop.workArea.filled, gap: desktop.workArea.spacing)
     }
 
+    private func ocd(_ frames: [CGWindowID: CGRect], fixedSizes: [CGWindowID: CGSize] = [:]) -> Ocd? {
+        let workArea = desktop.workArea
+        return Ocd(around: 0, frames: frames)
+            .fitted(to: [:], fixedSizes: fixedSizes, within: workArea.filled, gap: workArea.spacing, floor: workArea.spacing * 4)
+    }
+
+    private func slots(of ocd: Ocd?) -> [CGWindowID: CGRect] {
+        guard let ocd else { return [:] }
+        let workArea = desktop.workArea
+        return Dictionary(uniqueKeysWithValues: zip(ocd.windowIds, ocd.slots(within: workArea.filled, gap: workArea.spacing)))
+    }
+
     private func arrangeCalls(_ windowIds: [CGWindowID], _ slots: [CGRect]) -> [FrameRequest] {
         zip(windowIds, slots).map { FrameRequest(windowId: $0, change: .arrange(into: $1)) }
     }
@@ -26,7 +38,7 @@ final class ArrangedWindowsTests: EngineTestCase {
         let main = create(StubWindow(id: 200, frame: middle))
         let upper = create(StubWindow(id: 300, frame: top))
         desktop.clearCalls()
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
         desktop.clearCalls()
         return (main, upper, lower)
     }
@@ -37,10 +49,10 @@ final class ArrangedWindowsTests: EngineTestCase {
         create(StubWindow(id: 300, frame: top))
         desktop.clearCalls()
 
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         XCTAssertEqual(desktop.reframeCalls, arrangeCalls([200, 300, 100], slots(of: [200, 300, 100])))
-        XCTAssertEqual(workspaces.arranged(in: 1), Tall(windowIds: [200, 300, 100]))
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Tall, Tall(windowIds: [200, 300, 100]))
     }
 
     func testWindowsNotOnScreenOrParkedAreLeftOut() {
@@ -51,7 +63,7 @@ final class ArrangedWindowsTests: EngineTestCase {
         parkedWindows.park(parked.id, from: bottom)
         desktop.clearCalls()
 
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         XCTAssertEqual(desktop.reframeCalls, arrangeCalls([100], [desktop.workArea.filled]))
     }
@@ -59,7 +71,7 @@ final class ArrangedWindowsTests: EngineTestCase {
     func testArrangingAnIntactArrangementRestoresEveryWindowWhicheverIsFocused() {
         let (_, upper, _) = arrangeThree()
 
-        arranged.arrange(around: upper.snapshot())
+        arranged.arrange(.tall, around: upper.snapshot())
 
         XCTAssertEqual(desktop.reframeCalls, [
             FrameRequest(windowId: 200, change: .restore(middle)),
@@ -69,11 +81,71 @@ final class ArrangedWindowsTests: EngineTestCase {
         XCTAssertNil(workspaces.arranged(in: 1))
     }
 
+    func testArrangingAnIntactArrangementInAnotherLayoutArrangesTheFramesFromBeforeIt() {
+        let (main, upper, lower) = arrangeThree()
+        let tidied = ocd([main.id: middle, upper.id: top, lower.id: bottom])
+
+        arranged.arrange(.ocd, around: upper.snapshot())
+
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Ocd, tidied)
+        let slots = slots(of: tidied)
+        XCTAssertEqual([main.frame, upper.frame, lower.frame], [slots[main.id], slots[upper.id], slots[lower.id]])
+    }
+
+    func testANewWindowOnScreenBreaksAnIntactArrangementThatCoversEveryWindow() {
+        let main = create(StubWindow(id: 100, frame: top))
+        create(StubWindow(id: 200, frame: bottom))
+        arranged.arrange(.ocd, around: main.snapshot())
+        create(StubWindow(id: 300, frame: CGRect(x: 600, y: 100, width: 400, height: 300)))
+
+        arranged.arrange(.ocd, around: main.snapshot())
+
+        XCTAssertEqual(workspaces.arranged(in: 1)?.windowIds.sorted(), [100, 200, 300])
+    }
+
+    func testAResizeInAnArrangementOtherThanTallDropsTheArrangementAndLeavesTheWindowToThePlainPath() {
+        let main = create(StubWindow(id: 100, frame: top))
+        arranged.arrange(.ocd, around: main.snapshot())
+        desktop.clearCalls()
+
+        XCTAssertFalse(arranged.resize(main.snapshot(), .wider))
+
+        XCTAssertNil(workspaces.arranged(in: 1))
+        XCTAssertTrue(desktop.reframeCalls.isEmpty)
+    }
+
+    func testAFixedSizeWindowStaysInAnOcdAtItsOwnSize() {
+        let fixed = CGRect(x: 100, y: 100, width: 400, height: 300)
+        let long = CGRect(x: 520, y: 100, width: 400, height: 500)
+        let short = create(StubWindow(id: 100, frame: fixed))
+        let other = create(StubWindow(id: 200, frame: long))
+        short.maximumSize = fixed.size
+        let tidied = ocd([short.id: fixed, other.id: long], fixedSizes: [short.id: fixed.size])
+
+        arranged.arrange(.ocd, around: short.snapshot())
+
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Ocd, tidied)
+        let slots = slots(of: tidied)
+        XCTAssertEqual([short.frame, other.frame], [slots[short.id], slots[other.id]])
+    }
+
+    func testAWindowTheOtherLayoutLeavesOutGoesBackToWhereItWasBeforeTheArrangement() {
+        let fixed = CGRect(x: 100, y: 100, width: 400, height: 300)
+        let short = create(StubWindow(id: 100, frame: fixed))
+        let other = create(StubWindow(id: 200, frame: CGRect(x: 520, y: 100, width: 400, height: 500)))
+        short.maximumSize = fixed.size
+        arranged.arrange(.ocd, around: short.snapshot())
+
+        arranged.arrange(.tall, around: other.snapshot())
+
+        XCTAssertEqual(short.frame, fixed)
+    }
+
     func testArrangingABrokenArrangementArrangesTheWindowsAgain() {
         let (main, upper, lower) = arrangeThree()
         lower.moveTo(bottom)
 
-        arranged.arrange(around: upper.snapshot())
+        arranged.arrange(.tall, around: upper.snapshot())
 
         XCTAssertEqual(desktop.reframeCalls, arrangeCalls([300, 200, 100], slots(of: [upper.id, main.id, lower.id])))
     }
@@ -82,12 +154,12 @@ final class ArrangedWindowsTests: EngineTestCase {
         let (tab1, tab2, other) = createFocusedTabPair()
         offScreenWindowIds = [tab1.id]
         desktop.clearCalls()
-        arranged.arrange(around: other.snapshot())
+        arranged.arrange(.tall, around: other.snapshot())
         desktop.clearCalls()
         offScreenWindowIds = [tab2.id]
         tab1.moveTo(tab2.frame)
 
-        arranged.arrange(around: other.snapshot())
+        arranged.arrange(.tall, around: other.snapshot())
 
         XCTAssertEqual(Set(desktop.reframeCalls.map(\.windowId)), [other.id, tab1.id])
         XCTAssertTrue(desktop.reframeCalls.allSatisfy { if case .restore = $0.change { true } else { false } })
@@ -104,7 +176,7 @@ final class ArrangedWindowsTests: EngineTestCase {
         XCTAssertTrue(arranged.resize(main.snapshot(), .wider))
 
         XCTAssertEqual(desktop.reframeCalls, arrangeCalls([200, 300, 100], slots))
-        XCTAssertEqual(workspaces.arranged(in: 1), resized)
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Tall, resized)
     }
 
     func testSwapMovesOnlyTheTwoWindowsTradingSlots() {
@@ -121,11 +193,11 @@ final class ArrangedWindowsTests: EngineTestCase {
         let main = create(StubWindow(id: 200, frame: middle))
         let upper = create(StubWindow(id: 300, frame: top))
         upper.minimumSize = CGSize(width: 1200, height: 0)
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         XCTAssertTrue(arranged.swap(upper.snapshot(), .west))
 
-        XCTAssertEqual(workspaces.arranged(in: 1)?.windowIds, [300, 200, 100])
+        XCTAssertEqual((workspaces.arranged(in: 1) as? Tall)?.windowIds, [300, 200, 100])
     }
 
     func testAResizeAWindowRefusesIsUndone() {
@@ -137,7 +209,7 @@ final class ArrangedWindowsTests: EngineTestCase {
 
         XCTAssertEqual(upper.frame, slots[1])
         XCTAssertEqual(lower.frame, slots[2])
-        XCTAssertEqual(workspaces.arranged(in: 1), Tall(windowIds: [200, 300, 100]))
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Tall, Tall(windowIds: [200, 300, 100]))
     }
 
     func testArrangeGivesAWindowThatRefusesItsSlotItsSizeAndTheOthersTheRest() {
@@ -149,11 +221,11 @@ final class ArrangedWindowsTests: EngineTestCase {
         let fitted = Tall(windowIds: [200, 300, 100])
             .fitted(to: [100: CGSize(width: 0, height: 600)], within: workArea.filled, gap: workArea.spacing, floor: 0)
 
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         let slots = fitted?.slots(within: workArea.filled, gap: workArea.spacing)
         XCTAssertEqual([main.frame, upper.frame, lower.frame], slots)
-        XCTAssertEqual(workspaces.arranged(in: 1), fitted)
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Tall, fitted)
     }
 
     func testAWindowThatKeepsASizeShortOfItsSlotGoesBackAndTheOthersAreArranged() {
@@ -164,31 +236,15 @@ final class ArrangedWindowsTests: EngineTestCase {
         lower.minimumSize = fixed.size
         lower.maximumSize = fixed.size
 
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         XCTAssertEqual([main.frame, upper.frame, lower.frame], slots(of: [200, 300]) + [fixed])
-        XCTAssertEqual(workspaces.arranged(in: 1), Tall(windowIds: [200, 300]))
+        XCTAssertEqual(workspaces.arranged(in: 1) as? Tall, Tall(windowIds: [200, 300]))
 
         upper.moveTo(top)
         desktop.clearCalls()
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
         XCTAssertFalse(desktop.reframeCalls.map(\.windowId).contains(lower.id), "the window is known to keep its size")
-    }
-
-    func testArrangeLeavesEveryWindowWhereItWasWhenTheFocusedWindowKeepsASizeSmallerThanItsSlot() {
-        let lower = create(StubWindow(id: 100, frame: bottom))
-        let main = create(StubWindow(id: 200, frame: middle))
-        let upper = create(StubWindow(id: 300, frame: top))
-        main.maximumSize = middle.size
-
-        arranged.arrange(around: main.snapshot())
-
-        XCTAssertEqual([main.frame, upper.frame, lower.frame], [middle, top, bottom])
-        XCTAssertNil(workspaces.arranged(in: 1))
-
-        desktop.clearCalls()
-        arranged.arrange(around: main.snapshot())
-        XCTAssertTrue(desktop.reframeCalls.isEmpty, "the window is known to keep its size")
     }
 
     func testAForgottenWindowLosesItsLearnedMinimumAndFixedSize() {
@@ -197,7 +253,7 @@ final class ArrangedWindowsTests: EngineTestCase {
         let wide = create(StubWindow(id: 300, frame: top))
         fixed.maximumSize = bottom.size
         wide.minimumSize = CGSize(width: 1200, height: 0)
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
         fixed.maximumSize = CGSize(width: CGFloat.infinity, height: .infinity)
         wide.minimumSize = .zero
         wide.moveTo(top)
@@ -205,7 +261,7 @@ final class ArrangedWindowsTests: EngineTestCase {
 
         arranged.forget(fixed.id)
         arranged.forget(wide.id)
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         XCTAssertEqual(desktop.reframeCalls, arrangeCalls([200, 300, 100], slots(of: [200, 300, 100])))
     }
@@ -219,13 +275,13 @@ final class ArrangedWindowsTests: EngineTestCase {
         lower.minimumSize = tallBottom.size
         upper.minimumSize = tallTop.size
 
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
 
         XCTAssertEqual([main.frame, upper.frame, lower.frame], [middle, tallTop, tallBottom])
         XCTAssertNil(workspaces.arranged(in: 1))
 
         desktop.clearCalls()
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
         XCTAssertTrue(desktop.reframeCalls.isEmpty, "the minimums are known")
     }
 
@@ -242,7 +298,7 @@ final class ArrangedWindowsTests: EngineTestCase {
 
     func testAChangeTheArrangementRefusesIsDroppedRatherThanLeftToThePlainPath() {
         let main = create(StubWindow(id: 100, frame: top))
-        arranged.arrange(around: main.snapshot())
+        arranged.arrange(.tall, around: main.snapshot())
         desktop.clearCalls()
 
         XCTAssertTrue(arranged.resize(main.snapshot(), .wider))
@@ -279,12 +335,23 @@ final class ArrangedWindowsTests: EngineTestCase {
         XCTAssertFalse(arranged.returnToSlot(upper.snapshot()))
     }
 
-    func testTheWindowOfASingleWindowArrangementIsLeftToMaximize() {
+    func testAMaximizedWindowWhoseSlotFillsTheScreenIsLeftToMaximize() {
         let single = create(StubWindow(id: 500, frame: top))
-        arranged.arrange(around: single.snapshot())
-        desktop.clearCalls()
+        arranged.arrange(.tall, around: single.snapshot())
         desktop.maximizedFrame = desktop.workArea.filled
 
         XCTAssertFalse(arranged.returnToSlot(single.snapshot()))
+    }
+
+    func testAMaximizedWindowAloneInAnArrangementGoesBackToASlotSmallerThanTheScreen() {
+        let single = create(StubWindow(id: 500, frame: top))
+        arranged.arrange(.ocd, around: single.snapshot())
+        let slot = single.frame
+        single.moveTo(desktop.workArea.filled)
+        desktop.maximizedFrame = desktop.workArea.filled
+
+        XCTAssertTrue(arranged.returnToSlot(single.snapshot()))
+
+        XCTAssertEqual(single.frame, slot)
     }
 }

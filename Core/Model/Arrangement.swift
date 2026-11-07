@@ -1,27 +1,33 @@
 import CoreGraphics
 
-/// The connected displays, the primary one first.
-struct Arrangement {
-    let displays: [Display]
+/// The slots a layout gives the windows of a workspace.
+protocol Arrangement: Codable, Equatable {
+    static var layout: Layout { get }
+    /// Whether a window on screen that the arrangement does not hold breaks it.
+    static var coversEveryWindow: Bool { get }
 
-    /// The display holding the larger part of the frame, the rule macOS uses to give a window a
-    /// Space. A parked window keeps a 1pt sliver on its display and overlaps no other display,
-    /// unless a display covers the area beyond its bottom right corner. Its centre can be nearer
-    /// another display. The nearest display is taken only for a frame on no display.
-    func display(of frame: CGRect) -> Display? {
-        let overlaps = displays.map { (display: $0, area: area($0.fullFrame.intersection(frame))) }
-        if let largest = overlaps.max(by: { $0.area < $1.area }), largest.area > 0 { return largest.display }
+    var windowIds: [CGWindowID] { get set }
 
-        return displays.min { distance($0.fullFrame, frame) < distance($1.fullFrame, frame) }
-    }
+    /// - Parameter frames: the windows to arrange, `focused` included.
+    init(around focused: CGWindowID, frames: [CGWindowID: CGRect])
 
-    private func area(_ rect: CGRect) -> CGFloat {
-        rect.isNull ? 0 : rect.width * rect.height
-    }
+    func slots(within bounds: CGRect, gap: CGFloat) -> [CGRect]
 
-    private func distance(_ rect: CGRect, _ other: CGRect) -> CGFloat {
-        let dx = max(0, rect.minX - other.maxX, other.minX - rect.maxX)
-        let dy = max(0, rect.minY - other.maxY, other.minY - rect.maxY)
-        return hypot(dx, dy)
+    /// Gives each window at least its minimum size, and at least `floor` on each side when no
+    /// minimum is known.
+    /// - Parameter fixedSizes: the size each fixed-size window keeps whatever slot it is given.
+    /// - Returns: `nil` when the windows do not fit.
+    func fitted(
+        to minimums: [CGWindowID: CGSize],
+        fixedSizes: [CGWindowID: CGSize],
+        within bounds: CGRect,
+        gap: CGFloat,
+        floor: CGFloat
+    ) -> Self?
+}
+
+extension Arrangement {
+    func isEqual(to other: (any Arrangement)?) -> Bool {
+        other as? Self == self
     }
 }

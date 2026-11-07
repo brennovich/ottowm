@@ -25,6 +25,14 @@ final class EngineArrangeTests: EngineTestCase {
         XCTAssertEqual(desktop.reframeCalls, [FrameRequest(windowId: 100, change: .arrange(into: desktop.workArea.filled))])
     }
 
+    func testArrangeTakesTheLayoutAsked() {
+        focused = create(StubWindow(id: 100))
+
+        engine.handle(.arrange(.ocd))
+
+        XCTAssertTrue(workspaces.arranged(in: 1) is Ocd)
+    }
+
     func testArrangeNeedsAFocusedWindowOnScreen() {
         focused = nil
         engine.handle(.arrange(.tall))

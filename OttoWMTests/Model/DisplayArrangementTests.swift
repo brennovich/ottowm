@@ -1,9 +1,9 @@
 import CoreGraphics
 import XCTest
 
-final class ArrangementTests: XCTestCase {
+final class DisplayArrangementTests: XCTestCase {
     func testAFrameIsOnTheDisplayHoldingItsLargerPartElseTheNearest() {
-        let arrangement = Arrangement(displays: [.standard, .right])
+        let arrangement = DisplayArrangement(displays: [.standard, .right])
 
         let cases: [(name: String, frame: CGRect, expected: Display?)] = [
             ("origin on one, larger part on the other", CGRect(x: 1791, y: 500, width: 800, height: 600), .right),

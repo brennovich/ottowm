@@ -79,12 +79,12 @@ final class Workspaces {
         tabGroups.hasGroup(for: window)
     }
 
-    func arranged(in workspace: Int) -> Tall? {
+    func arranged(in workspace: Int) -> (any Arrangement)? {
         workspaces[workspace]?.arranged
     }
 
-    func arrange(_ tall: Tall?, in workspace: Int) {
-        workspaces[workspace]?.arranged = tall
+    func arrange(_ arrangement: (any Arrangement)?, in workspace: Int) {
+        workspaces[workspace]?.arranged = arrangement
     }
 
     func tabGroupMembers(of windowId: CGWindowID) -> [CGWindowID] {

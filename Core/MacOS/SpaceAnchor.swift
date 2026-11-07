@@ -2,14 +2,6 @@ import AppKit
 
 /// A clear 1x1 window on the managed native Space. macOS has no public API to switch Spaces, but making a window
 /// key switches to the Space the window is on.
-///
-/// Measured on macOS 26: the Space does not change for a window above the normal level, a non-activating panel, a
-/// window with `.stationary` or `.transient`, a window on all Spaces, or an activation without a key window. Mission
-/// Control shows the anchor while it is ordered in, even clear, at alpha 0 or off screen, so it stays ordered out
-/// between switches. Ordered out, it keeps the Space it was pinned on.
-///
-/// An active OttoWM without a key window, or with a `.stationary` one, loses the focus to the frontmost window on the
-/// Space, which can be parked. Putting the anchor away hands the focus to the Finder desktop instead.
 final class SpaceAnchor: Anchor {
     private let log: LogChannel
     private var window: AnchorWindow?

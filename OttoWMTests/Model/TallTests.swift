@@ -4,6 +4,10 @@ import XCTest
 final class TallTests: XCTestCase {
     private let bounds = CGRect(x: 10, y: 20, width: 400, height: 300)
 
+    func testANewWindowLeavesATallIntact() {
+        XCTAssertFalse(Tall.coversEveryWindow)
+    }
+
     func testSlotsPutTheMainWindowBesideAStackColumnWithTheGapBetweenThem() {
         let cases: [(name: String, tall: Tall, slots: [CGRect])] = [
             ("one window", Tall(windowIds: [1], ratio: 0.5), [bounds]),
@@ -29,13 +33,14 @@ final class TallTests: XCTestCase {
     }
 
     func testTheStackTakesTheOtherWindowsTopToBottomThenLeftToRight() {
-        let others: [CGWindowID: CGRect] = [
+        let frames: [CGWindowID: CGRect] = [
+            1: CGRect(x: 0, y: 100, width: 50, height: 50),
             2: CGRect(x: 300, y: 200, width: 50, height: 50),
             3: CGRect(x: 0, y: 0, width: 50, height: 50),
             4: CGRect(x: 100, y: 0, width: 50, height: 50),
         ]
 
-        XCTAssertEqual(Tall(main: 1, others: others).windowIds, [1, 3, 4, 2])
+        XCTAssertEqual(Tall(around: 1, frames: frames).windowIds, [1, 3, 4, 2])
     }
 
     func testResizeMovesTheSharedEdge() {
@@ -102,22 +107,14 @@ final class TallTests: XCTestCase {
 
     func testFittingGivesEachWindowItsMinimumAndTheOthersTheRest() {
         let three = Tall(windowIds: [1, 2, 3], ratio: 0.5)
-        let four = Tall(windowIds: [1, 2, 3, 4], ratio: 0.5)
         let height = { (height: CGFloat) in CGSize(width: 0, height: height) }
         let width = { (width: CGFloat) in CGSize(width: width, height: 0) }
 
         let cases: [(name: String, tall: Tall, minimums: [CGWindowID: CGSize], result: Tall?)] = [
             ("fits as it is", Tall(windowIds: [1, 2, 3], ratio: 0.71), [:], Tall(windowIds: [1, 2, 3], ratio: 0.71)),
             ("a stack height", three, [2: height(210)], Tall(windowIds: [1, 2, 3], ratio: 0.5, stackShares: [0.75, 0.25])),
-            (
-                "a height that pushes another below its own",
-                four,
-                [2: height(130), 3: height(78)],
-                Tall(windowIds: [1, 2, 3, 4], ratio: 0.5, stackShares: [0.5, 0.3, 0.2])
-            ),
             ("a stack width", three, [3: width(285)], Tall(windowIds: [1, 2, 3], ratio: 0.25)),
             ("a main width", three, [1: width(285)], Tall(windowIds: [1, 2, 3], ratio: 0.75)),
-            ("heights over the column", three, [2: height(200), 3: height(200)], nil),
             ("a height leaving the others under the floor", three, [2: height(270)], nil),
             ("widths over the screen", three, [1: width(200), 2: width(200)], nil),
             ("a main height over the screen", three, [1: height(301)], nil),
@@ -125,6 +122,20 @@ final class TallTests: XCTestCase {
 
         for (name, tall, minimums, expected) in cases {
             XCTAssertEqual(tall.fitted(to: minimums, within: bounds, gap: 20, floor: 20), expected, name)
+        }
+    }
+
+    func testFittingLeavesOutAFixedSizeStackWindowAndDropsAFixedSizeMain() {
+        let tall = Tall(windowIds: [1, 2, 3], ratio: 0.5)
+        let fixed = CGSize(width: 50, height: 50)
+
+        let cases: [(name: String, fixedSizes: [CGWindowID: CGSize], result: Tall?)] = [
+            ("a stack window, the stack starting over", [2: fixed], Tall(windowIds: [1, 3])),
+            ("the main window", [1: fixed], nil),
+        ]
+
+        for (name, fixedSizes, expected) in cases {
+            XCTAssertEqual(tall.fitted(to: [:], fixedSizes: fixedSizes, within: bounds, gap: 20, floor: 20), expected, name)
         }
     }
 

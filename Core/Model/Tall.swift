@@ -1,7 +1,9 @@
 import CoreGraphics
 
 /// The slots of an `arrange tall`: a main window beside a stack column, as in dwm and xmonad.
-struct Tall: Codable, Equatable {
+struct Tall: Arrangement {
+    static let layout = Layout.tall
+    static let coversEveryWindow = false
     static let defaultRatio: CGFloat = 0.6
 
     var windowIds: [CGWindowID]
@@ -24,11 +26,12 @@ struct Tall: Codable, Equatable {
         self.mainCameFrom = mainCameFrom
     }
 
-    init(main: CGWindowID, others: [CGWindowID: CGRect]) {
-        let stack = others
+    init(around focused: CGWindowID, frames: [CGWindowID: CGRect]) {
+        let stack = frames
+            .filter { $0.key != focused }
             .sorted { ($0.value.midY, $0.value.midX, $0.key) < ($1.value.midY, $1.value.midX, $1.key) }
             .map(\.key)
-        self.init(windowIds: [main] + stack)
+        self.init(windowIds: [focused] + stack)
     }
 
     func slots(within bounds: CGRect, gap: CGFloat) -> [CGRect] {
@@ -74,9 +77,23 @@ struct Tall: Codable, Equatable {
     /// Moves the edges so each window gets at least its minimum size: a window held at its
     /// minimum height gives the rest of the column to the others, by their shares. A window
     /// with no known minimum keeps at least `floor`.
+    /// A fixed-size window is left out of the stack, which starts over at the default ratio and
+    /// even shares. A fixed-size main window does not fit.
     /// A tall that fits is returned as it is: recomputing its edges can move them by a rounding error.
     /// - Returns: `nil` when the minimums do not fit.
-    func fitted(to minimums: [CGWindowID: CGSize], within bounds: CGRect, gap: CGFloat, floor: CGFloat) -> Tall? {
+    func fitted(
+        to minimums: [CGWindowID: CGSize],
+        fixedSizes: [CGWindowID: CGSize] = [:],
+        within bounds: CGRect,
+        gap: CGFloat,
+        floor: CGFloat
+    ) -> Tall? {
+        if let main = windowIds.first, fixedSizes[main] != nil { return nil }
+
+        let resizable = windowIds.filter { fixedSizes[$0] == nil }
+        guard resizable.count == windowIds.count else {
+            return Tall(windowIds: resizable).fitted(to: minimums, within: bounds, gap: gap, floor: floor)
+        }
         guard !stackShares.isEmpty, !fits(minimums, within: bounds, gap: gap, floor: floor) else { return self }
         let stack = Array(windowIds.dropFirst())
 
@@ -88,21 +105,7 @@ struct Tall: Codable, Equatable {
 
         let height = stackHeight(within: bounds, gap: gap)
         let floors = stack.map { minimum(of: $0, minimums, floor: floor).height }
-        guard floors.reduce(0, +) <= height else { return nil }
-
-        var held = Set<Int>()
-        var heights = floors
-        while true {
-            let free = height - held.map { floors[$0] }.reduce(0, +)
-            let others = stackShares.indices.filter { !held.contains($0) }
-            let weight = others.map { stackShares[$0] }.reduce(0, +)
-            for index in others { heights[index] = free * stackShares[index] / weight }
-
-            let below = others.filter { heights[$0] < floors[$0] }
-            guard !below.isEmpty else { break }
-            for index in below { heights[index] = floors[index] }
-            held.formUnion(below)
-        }
+        guard let heights = Shares(weights: stackShares).split(height, floors: floors) else { return nil }
 
         var fitted = self
         fitted.ratio = mainWidth / width

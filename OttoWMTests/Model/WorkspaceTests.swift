@@ -43,7 +43,27 @@ final class WorkspaceTests: XCTestCase {
         var workspace = makeWorkspace([.add(100), .add(200)])
         workspace.arranged = Tall(windowIds: [100, 200])
 
-        XCTAssertEqual(workspace.keeping([200]).arranged, Tall(windowIds: [100, 200]))
+        XCTAssertEqual(workspace.keeping([200]).arranged as? Tall, Tall(windowIds: [100, 200]))
+    }
+
+    func testWorkspacesDifferByTheirArrangement() {
+        let tall = Tall(windowIds: [100, 200])
+        let cases: [(name: String, arranged: (any Arrangement)?, other: (any Arrangement)?, equal: Bool)] = [
+            ("the same arrangement", tall, Tall(windowIds: [100, 200]), true),
+            ("another arrangement", tall, Tall(windowIds: [200, 100]), false),
+            ("another layout", tall, Ocd(around: 100, frames: [100: .zero, 200: .zero]), false),
+            ("an arrangement against none", tall, nil, false),
+            ("none against an arrangement", nil, tall, false),
+        ]
+
+        for (name, arranged, other, expected) in cases {
+            var workspace = makeWorkspace([.add(100), .add(200)])
+            var otherWorkspace = workspace
+            workspace.arranged = arranged
+            otherWorkspace.arranged = other
+
+            XCTAssertEqual(workspace == otherWorkspace, expected, name)
+        }
     }
 
     func testAWorkspaceSavedBeforeArrangementsDecodesWithNone() throws {
@@ -52,6 +72,25 @@ final class WorkspaceTests: XCTestCase {
         let workspace = try JSONDecoder().decode(Workspace.self, from: saved)
 
         XCTAssertEqual(workspace, makeWorkspace([.add(100)]))
+    }
+
+    func testAnArrangementIsSavedWithItsLayout() throws {
+        var workspace = makeWorkspace([.add(100)])
+        workspace.arranged = Ocd(around: 100, frames: [100: CGRect(x: 10, y: 20, width: 300, height: 200)])
+
+        let decoded = try JSONDecoder().decode(Workspace.self, from: JSONEncoder().encode(workspace))
+
+        XCTAssertEqual(decoded, workspace)
+    }
+
+    func testAnArrangementSavedBeforeLayoutsDecodesAsATall() throws {
+        let saved = Data(#"""
+        {"windowIds": [100, 200], "focusHistory": [], "arranged": {"windowIds": [100, 200], "ratio": 0.6, "stackShares": [1]}}
+        """#.utf8)
+
+        let workspace = try JSONDecoder().decode(Workspace.self, from: saved)
+
+        XCTAssertEqual(workspace.arranged as? Tall, Tall(windowIds: [100, 200]))
     }
 
     func testAbsorbingAppendsTheOtherWindowsAndFocusHistoryAfterItsOwn() {

@@ -3,7 +3,7 @@ import CoreGraphics
 /// The connected displays, each with the engine of its native Space. Each engine sees only the
 /// windows on its display, and each binding and window event goes to one engine.
 final class Displays {
-    private var arrangement: Arrangement
+    private var arrangement: DisplayArrangement
     private let screens: Screens
     private let windowSystem: WindowSystem
     private let layouts: DisplayLayouts
@@ -26,7 +26,7 @@ final class Displays {
         engine: @escaping (Display, WindowSystem) -> (engine: Engine, remove: () -> Void)
     ) {
         let connected = screens.all()
-        arrangement = Arrangement(displays: connected.isEmpty ? [.unknown] : connected)
+        arrangement = DisplayArrangement(displays: connected.isEmpty ? [.unknown] : connected)
         self.screens = screens
         self.windowSystem = windowSystem
         self.layouts = layouts
@@ -127,7 +127,7 @@ final class Displays {
 
         let displays = connected.map { "\($0.id.rawValue) \($0.fullFrame)" }.joined(separator: ", ")
         Log.desktop.debug("screen parameters changed, displays: \(displays)")
-        arrangement = Arrangement(displays: connected)
+        arrangement = DisplayArrangement(displays: connected)
         for engine in engines {
             guard let display = arrangement.displays.first(where: { $0.id == engine.display.id }) else { continue }
             engine.change(to: display)

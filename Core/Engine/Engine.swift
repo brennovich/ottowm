@@ -160,7 +160,7 @@ final class Engine {
         case .centerWindow: reframeFocusedWindow(operation: "center-window") { _ in .center }
         case .maximize: reframeFocusedWindow(operation: "maximize", arranging: arranged.returnToSlot) { .maximize(restoring: $0) }
         case let .tile(direction): reframeFocusedWindow(operation: "tile") { .tile(direction, restoring: $0) }
-        case .arrange: arrange()
+        case let .arrange(layout): arrange(layout)
         }
     }
 
@@ -278,14 +278,14 @@ final class Engine {
         }
     }
 
-    private func arrange() {
+    private func arrange(_ layout: Layout) {
         windowSystem.duringOperation("arrange") {
             guard let win = navigation.focusedWindowOfCurrentWorkspace(), !placement.isParked(win.id) else {
                 log.info("arrange dropped: no window of workspace \(self.workspaces.current) on screen focused")
                 return
             }
 
-            arranged.arrange(around: win)
+            arranged.arrange(layout, around: win)
         }
     }
 
