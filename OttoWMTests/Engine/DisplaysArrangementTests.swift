@@ -79,15 +79,10 @@ final class DisplaysArrangementTests: DisplaysTestCase {
     }
 
     func testAScreenChangeBehindTheLockScreenIsFollowedAtTheUnlock() {
-        let standardWithNewGeometry = Display(
-            id: Display.standard.id,
-            fullFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 875)
-        )
         displays.start(windows: [], restoring: nil)
         displays.handle(.created(add(200, frame: onRight).snapshot()))
         screenIsLocked = true
-        connected = [standardWithNewGeometry]
+        connected = [.smallerStandard]
 
         screenParametersChanged?()
 
@@ -97,7 +92,7 @@ final class DisplaysArrangementTests: DisplaysTestCase {
         screenIsLocked = false
         displays.resync(windows: [])
 
-        XCTAssertEqual(desktops[Display.standard.id]?.changedDisplays, [standardWithNewGeometry])
+        XCTAssertEqual(desktops[Display.standard.id]?.changedDisplays, [.smallerStandard])
         XCTAssertEqual(workspaces[Display.standard.id]?.workspace(for: 200), 1)
     }
 

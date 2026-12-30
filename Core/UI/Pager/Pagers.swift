@@ -27,9 +27,7 @@ final class Pagers {
         startWatchingWindows: (@escaping (WindowEvent) -> Void) -> Void,
         windowFrames: @escaping () -> [CGWindowID: CGRect],
         startWatchingSecureInput: (@escaping (Bool) -> Void) -> Void,
-        schedule: @escaping (TimeInterval, @escaping () -> Void) -> Void = {
-            DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1)
-        },
+        schedule: @escaping (TimeInterval, @escaping () -> Void) -> Void = Backoff.onMainQueue,
         notificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
     ) {
         self.windowFrames = windowFrames

@@ -8,14 +8,9 @@ final class EngineDisplayChangeTests: EngineTestCase {
         moveFocusedWindow(create(StubWindow(id: 200)), to: 2)
         moveFocusedWindow(create(StubWindow(id: 300)), to: 2)
         desktop.clearCalls()
-        let smaller = Display(
-            id: Display.standard.id,
-            fullFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 875)
-        )
-        desktop.display = smaller
+        desktop.display = .smallerStandard
 
-        desktop.report(.displayChange(DisplayChange(from: .standard, to: smaller)))
+        desktop.report(.displayChange(DisplayChange(from: .standard, to: .smallerStandard)))
 
         XCTAssertEqual(desktop.reframeBatches, [[200, 300]])
     }

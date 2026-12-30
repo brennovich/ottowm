@@ -147,6 +147,11 @@ final class ConfigFileParserTests: XCTestCase {
                 ConfigError(line: 1, reason: .malformedAction("switch-to-workspace"))
             ),
             (
+                "an action that takes one argument, given two",
+                "lalt-1 = move-window east 15",
+                ConfigError(line: 1, reason: .malformedAction("move-window east 15"))
+            ),
+            (
                 "assignment without an action",
                 "lalt-1 =",
                 ConfigError(line: 1, reason: .malformedAction(""))
@@ -175,21 +180,6 @@ final class ConfigFileParserTests: XCTestCase {
                 "an arrangement with an unknown layout",
                 "lalt-1 = arrange wide",
                 ConfigError(line: 1, reason: .invalidLayout("wide"))
-            ),
-        ])
-    }
-
-    func testMoveAndResizeTakeNoAmount() {
-        assertErrors([
-            (
-                "a move given an amount",
-                "lalt-1 = move-window east 15",
-                ConfigError(line: 1, reason: .malformedAction("move-window east 15"))
-            ),
-            (
-                "a resize given an amount",
-                "lalt-1 = resize wider 15",
-                ConfigError(line: 1, reason: .malformedAction("resize wider 15"))
             ),
         ])
     }

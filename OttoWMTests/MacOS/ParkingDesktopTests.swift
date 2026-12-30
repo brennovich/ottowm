@@ -127,20 +127,12 @@ final class ParkingDesktopTests: XCTestCase {
 
     func testOverlapsTheMovesOfDifferentApplications() {
         let batch = (1...8).map { addWindow(CGWindowID($0) * 10, frame: originalFrame, pid: pid_t($0)) }
-        let firstMove = DispatchSemaphore(value: 1)
-        let anotherMove = DispatchSemaphore(value: 0)
-        for window in batch {
-            window.onSetPosition = {
-                if firstMove.wait(timeout: .now()) == .success {
-                    XCTAssertEqual(anotherMove.wait(timeout: .now() + 2), .success)
-                } else {
-                    anotherMove.signal()
-                }
-            }
-        }
+        let overlap = Overlap()
+        for window in batch { window.onSetPosition = overlap.arrive }
 
         reframe(batch.map { FrameRequest(windowId: $0.id, change: .park(from: nil)) })
 
+        XCTAssertTrue(overlap.happened)
         XCTAssertEqual(batch.map(\.frame), Array(repeating: hiddenEdgeFrame(size: originalFrame.size), count: batch.count))
     }
 

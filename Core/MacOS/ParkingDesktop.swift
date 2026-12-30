@@ -15,7 +15,7 @@ final class ParkingDesktop: Desktop {
 
     private(set) var display: Display
 
-    private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
+    private var spaceObserver: (any NSObjectProtocol)?
     private var subscribers = Broadcast<DesktopEvent>()
     var workArea: WorkArea { WorkArea(display: display, spacing: spacing()) }
 
@@ -80,13 +80,11 @@ final class ParkingDesktop: Desktop {
 
     func startWatching(_ handler: @escaping (DesktopEvent) -> Void) {
         subscribers.watch(handler)
-        guard observers.isEmpty else { return }
+        guard spaceObserver == nil else { return }
 
-        observers = [
-            (notificationCenter, notificationCenter.addObserver(
-                forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: nil
-            ) { [weak self] _ in self?.nativeSpaceChanged() }),
-        ]
+        spaceObserver = notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: nil
+        ) { [weak self] _ in self?.nativeSpaceChanged() }
     }
 
     func repark(_ windows: [CGWindowID: CGRect]) {
@@ -160,6 +158,6 @@ final class ParkingDesktop: Desktop {
     }
 
     deinit {
-        for (center, token) in observers { center.removeObserver(token) }
+        if let spaceObserver { notificationCenter.removeObserver(spaceObserver) }
     }
 }

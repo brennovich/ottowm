@@ -1,11 +1,9 @@
 import CoreGraphics
 import XCTest
 
-final class EngineDesktopIntegrationTests: XCTestCase {
+final class EngineDesktopIntegrationTests: WindowSystemTestCase {
     private let frame1 = CGRect(x: 100, y: 100, width: 800, height: 600)
     private let frame2 = CGRect(x: 300, y: 200, width: 640, height: 480)
-    private var windows: [CGWindowID: StubWindow] = [:]
-    private var focused: StubWindow?
     private let center = NotificationCenter()
     private lazy var workspaces = Workspaces(
         tabGroups: TabGroups(
@@ -13,11 +11,6 @@ final class EngineDesktopIntegrationTests: XCTestCase {
             frame: { [weak self] id in self?.windows[id]?.movableFrame() }
         )
     )
-
-    private lazy var onScreenWindows = OperationCache { [weak self] () -> [CGWindowID: CGRect] in
-        guard let self else { return [:] }
-        return self.windows.reduce(into: [CGWindowID: CGRect]()) { $0[$1.key] = $1.value.frame }
-    }
 
     private lazy var desktop: ParkingDesktop = ParkingDesktop(
         display: .standard,
@@ -29,19 +22,13 @@ final class EngineDesktopIntegrationTests: XCTestCase {
 
     private lazy var engine: Engine = Engine.system(
         desktop: desktop,
-        windowSystem: WindowSystem(
-            focusedWindow: OperationCache { [weak self] in self?.focused?.snapshot() },
-            onScreenWindows: onScreenWindows,
-            window: { [weak self] in self?.windows[$0] }
-        ),
+        windowSystem: windowSystem,
         workspaces: workspaces,
         layouts: DisplayLayouts()
     )
 
     private func addWindow(_ id: CGWindowID, frame: CGRect) -> StubWindow {
-        let win = StubWindow(id: id, frame: frame)
-        windows[id] = win
-        return win
+        add(StubWindow(id: id, frame: frame))
     }
 
     private func start() {
@@ -109,17 +96,12 @@ final class EngineDesktopIntegrationTests: XCTestCase {
         let win2 = addWindow(200, frame: frame2)
         start()
         moveFocusedWindow(win2, to: 2)
-        let smaller = Display(
-            id: Display.standard.id,
-            fullFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 875)
-        )
-        let fitted = DisplayChange(from: .standard, to: smaller).fit.frame(frame2)
+        let fitted = DisplayChange(from: .standard, to: .smallerStandard).fit.frame(frame2)
 
-        desktop.change(to: smaller)
+        desktop.change(to: .smallerStandard)
 
         XCTAssertEqual(win1.frame, frame1)
-        XCTAssertEqual(win2.frame, hiddenEdgeFrame(size: fitted.size, on: smaller))
+        XCTAssertEqual(win2.frame, hiddenEdgeFrame(size: fitted.size, on: .smallerStandard))
 
         engine.switchToWorkspace(2)
 

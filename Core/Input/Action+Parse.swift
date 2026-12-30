@@ -9,11 +9,10 @@ extension Action {
             return .success(action)
         }
 
-        let arguments = Array(parts.dropFirst())
-        guard let action = argumentActionsByVerb[verb] else { return .failure(.unknownAction(verb)) }
-        guard action.arity.contains(arguments.count) else { return .failure(.malformedAction(text)) }
+        guard let parse = argumentActionsByVerb[verb] else { return .failure(.unknownAction(verb)) }
+        guard parts.count == 2 else { return .failure(.malformedAction(text)) }
 
-        return action.parse(arguments)
+        return parse(parts[1])
     }
 
     private static let actionsByVerb: [String: Action] = [
@@ -21,17 +20,14 @@ extension Action {
         "maximize": .maximize,
     ]
 
-    private static let argumentActionsByVerb: [String: (
-        arity: ClosedRange<Int>,
-        parse: ([String]) -> Result<Action, ConfigError.Reason>
-    )] = [
-        "switch-to-workspace": (1 ... 1, { workspace($0[0]).map(Action.switchToWorkspace) }),
-        "move-window-to-workspace": (1 ... 1, { workspace($0[0]).map(Action.moveWindowToWorkspace) }),
-        "focus": (1 ... 1, { word($0[0], or: ConfigError.Reason.invalidDirection).map(Action.focus) }),
-        "tile": (1 ... 1, { word($0[0], or: ConfigError.Reason.invalidDirection).map(Action.tile) }),
-        "move-window": (1 ... 1, { word($0[0], or: ConfigError.Reason.invalidDirection).map(Action.moveWindow) }),
-        "resize": (1 ... 1, { word($0[0], or: ConfigError.Reason.invalidResize).map(Action.resize) }),
-        "arrange": (1 ... 1, { word($0[0], or: ConfigError.Reason.invalidLayout).map(Action.arrange) }),
+    private static let argumentActionsByVerb: [String: (String) -> Result<Action, ConfigError.Reason>] = [
+        "switch-to-workspace": { workspace($0).map(Action.switchToWorkspace) },
+        "move-window-to-workspace": { workspace($0).map(Action.moveWindowToWorkspace) },
+        "focus": { word($0, or: ConfigError.Reason.invalidDirection).map(Action.focus) },
+        "tile": { word($0, or: ConfigError.Reason.invalidDirection).map(Action.tile) },
+        "move-window": { word($0, or: ConfigError.Reason.invalidDirection).map(Action.moveWindow) },
+        "resize": { word($0, or: ConfigError.Reason.invalidResize).map(Action.resize) },
+        "arrange": { word($0, or: ConfigError.Reason.invalidLayout).map(Action.arrange) },
     ]
 
     private static func workspace(_ text: String) -> Result<Int, ConfigError.Reason> {

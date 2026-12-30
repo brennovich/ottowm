@@ -8,6 +8,12 @@ extension Display {
         visibleFrame: CGRect(x: 0, y: 38, width: 1792, height: 1082)
     )
 
+    static let smallerStandard = Display(
+        id: standard.id,
+        fullFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+        visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 875)
+    )
+
     static let external = Display(
         id: DisplayID(rawValue: "external"),
         fullFrame: CGRect(x: 0, y: 0, width: 2560, height: 1440),

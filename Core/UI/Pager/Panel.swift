@@ -8,5 +8,3 @@ protocol Panel: AnyObject {
     /// `done` runs once the content has slid out, or when a reveal interrupts the slide.
     func conceal(then done: @escaping () -> Void)
 }
-
-extension OverlayPanel: Panel {}

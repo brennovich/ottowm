@@ -1,7 +1,7 @@
 import AppKit
 
 /// A borderless panel holding one sliding view. It is ordered in while the view is revealed or sliding out.
-final class OverlayPanel: NSPanel {
+final class OverlayPanel: NSPanel, Panel {
     private let content: SlidingView
 
     init(level: NSWindow.Level, content: SlidingView) {
@@ -29,7 +29,6 @@ final class OverlayPanel: NSPanel {
         content.reveal()
     }
 
-    /// `done` runs once the content has slid out, or when a reveal interrupts the slide.
     func conceal(then done: @escaping () -> Void) {
         content.conceal { [weak self] in
             if let self, !self.content.isRevealed {

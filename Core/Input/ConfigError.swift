@@ -31,16 +31,24 @@ struct ConfigError: Error, Equatable, CustomStringConvertible {
             case let .malformedAction(action): return "expected `<action>` and its arguments, got \(action)"
             case let .invalidWorkspace(value): return "workspace must be a number from 1, got \(value)"
             case let .invalidDirection(value):
-                return "direction must be one of \(Direction.allCases.map(\.rawValue).joined(separator: ", ")), got \(value)"
+                return Self.expected("direction", oneOf: Direction.self, got: value)
             case let .invalidResize(value):
-                return "resize must be one of \(Resize.Change.allCases.map(\.rawValue).joined(separator: ", ")), got \(value)"
+                return Self.expected("resize", oneOf: Resize.Change.self, got: value)
             case let .invalidLayout(value):
-                return "layout must be one of \(Layout.allCases.map(\.rawValue).joined(separator: ", ")), got \(value)"
+                return Self.expected("layout", oneOf: Layout.self, got: value)
             case let .invalidPager(value): return "pager must be on or off, got \(value)"
             case let .invalidPagerStyle(value):
-                return "pager-style must be one of \(Config.PagerStyle.allCases.map(\.rawValue).joined(separator: ", ")), got \(value)"
+                return Self.expected("pager-style", oneOf: Config.PagerStyle.self, got: value)
             case let .invalidSpacing(value): return "spacing must be a number of points from 1, got \(value)"
             }
+        }
+
+        private static func expected<Word: CaseIterable & RawRepresentable>(
+            _ name: String,
+            oneOf words: Word.Type,
+            got value: String
+        ) -> String where Word.RawValue == String {
+            "\(name) must be one of \(words.allCases.map(\.rawValue).joined(separator: ", ")), got \(value)"
         }
     }
 }

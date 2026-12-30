@@ -153,7 +153,7 @@ final class WindowPlacement {
 
         let batch = placements.activating.map { (windowId: $0, parked: false) }
             + placements.parking.map { (windowId: $0, parked: true) }
-        place(batch).gone.forEach { drop($0, reason: "gone") }
+        dropGone(in: place(batch))
     }
 
     /// A parked window on screen proves the native Space in front is OttoWM's own, so the
@@ -196,7 +196,7 @@ final class WindowPlacement {
         // Recorded here and not in `apply`: an unpark reports `.active` too, which would drop
         // the frame a maximized window goes back to on every workspace switch.
         originalFrames.record(outcomes)
-        outcomes.gone.forEach { drop($0, reason: "gone") }
+        dropGone(in: outcomes)
         return outcomes
     }
 
@@ -209,7 +209,7 @@ final class WindowPlacement {
             parkedWindows.parkedFrom(of: windowId).map { FrameRequest(windowId: windowId, change: .park(from: change.fit.frame($0))) }
         }
         log.info("display changed to \(change.to.logDescription), placing \(requests.count) windows")
-        apply(requests).gone.forEach { drop($0, reason: "gone") }
+        dropGone(in: apply(requests))
     }
 
     /// Takes the windows of a removed display into the workspaces of the same number and
@@ -227,7 +227,7 @@ final class WindowPlacement {
 
         let requests = absorbed.sorted().compactMap { request(absorbing: $0, in: change) }
         log.info("absorbing \(requests.count) windows of \(change.from.logDescription)")
-        apply(requests).gone.forEach { drop($0, reason: "gone") }
+        dropGone(in: apply(requests))
 
         let misplaced = absorbed.sorted().map { (windowId: $0, parked: workspaces.workspace(for: $0) != workspaces.current) }
             .filter { $0.parked != parkedWindows.isParked($0.windowId) }
@@ -247,7 +247,7 @@ final class WindowPlacement {
 
             let parking = workspaces.allWindowIds.subtracting(workspaces.windowIds(in: workspaces.current))
             let requests = parking.sorted().map { FrameRequest(windowId: $0, change: .park(from: parkedWindows.parkedFrom(of: $0))) }
-            apply(requests).gone.forEach { drop($0, reason: "gone") }
+            dropGone(in: apply(requests))
         }
 
         for win in desktop.recover(windows.filter { !parkedWindows.isParked($0.id) }) {
@@ -315,6 +315,10 @@ final class WindowPlacement {
     @discardableResult
     private func place(_ placements: [(windowId: CGWindowID, parked: Bool)]) -> [FrameOutcome] {
         apply(placements.compactMap(request(for:)))
+    }
+
+    private func dropGone(in outcomes: [FrameOutcome]) {
+        for windowId in outcomes.gone { drop(windowId, reason: "gone") }
     }
 
     private func apply(_ requests: [FrameRequest]) -> [FrameOutcome] {

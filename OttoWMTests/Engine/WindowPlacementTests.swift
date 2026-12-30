@@ -267,46 +267,36 @@ final class WindowPlacementTests: EngineTestCase {
         XCTAssertEqual(workspaces.workspace(for: 100), 2)
     }
 
-    func testDropsAWindowTheScreenNoLongerShowsWhileAParkedWindowIsOnScreen() {
-        seedActiveAndParkedWindows()
+    func testDropsTheActiveWindowsThatLeftTheDesktopWhileAParkedWindowIsOnScreen() {
+        let cases: [(name: String, prepare: (StubWindow) -> Void, offScreen: Set<CGWindowID>, kept: Set<CGWindowID>)] = [
+            ("active, off screen", { _ in }, [100], [200]),
+            ("no parked window on screen", { _ in }, [100, 200], [100, 200]),
+            ("full screen", { $0.isFullScreen = true }, [100], [100, 200]),
+            ("parked, off screen", { _ in
+                self.placement.assign(self.add(StubWindow(id: 300)).snapshot(), to: 2)
+            }, [300], [100, 200, 300]),
+            ("hidden by a tab sibling", { _ in
+                for id: CGWindowID in [300, 301] {
+                    let tab = self.add(StubWindow(id: id, appName: "Terminal", frame: self.tabFrame, tabCount: 2))
+                    self.placement.assign(tab.snapshot(), to: 1)
+                }
+            }, [300], [100, 200, 300, 301]),
+        ]
 
-        offScreenWindowIds = [100]
-        placement.dropWindowsThatLeftTheDesktop()
+        for testCase in cases {
+            offScreenWindowIds = []
+            let active = add(StubWindow(id: 100))
+            placement.assign(active.snapshot(), to: 1)
+            placement.assign(add(StubWindow(id: 200)).snapshot(), to: 2)
+            testCase.prepare(active)
+            offScreenWindowIds = testCase.offScreen
 
-        XCTAssertEqual(workspaces.allWindowIds, [200])
-    }
+            placement.dropWindowsThatLeftTheDesktop()
 
-    func testKeepsAParkedWindowTheScreenNoLongerShows() {
-        seedActiveAndParkedWindows()
-        let alsoParked = add(StubWindow(id: 300))
-        placement.assign(alsoParked.snapshot(), to: 2)
+            XCTAssertEqual(workspaces.allWindowIds, testCase.kept, testCase.name)
 
-        offScreenWindowIds = [300]
-        placement.dropWindowsThatLeftTheDesktop()
-
-        XCTAssertEqual(workspaces.allWindowIds, [100, 200, 300])
-    }
-
-    func testDropsNothingWhileNoParkedWindowIsOnScreen() {
-        seedActiveAndParkedWindows()
-
-        offScreenWindowIds = [100, 200]
-        placement.dropWindowsThatLeftTheDesktop()
-
-        XCTAssertEqual(workspaces.allWindowIds, [100, 200])
-    }
-
-    func testKeepsATabHiddenByItsSibling() {
-        seedActiveAndParkedWindows()
-        let tab1 = add(StubWindow(id: 300, appName: "Terminal", frame: tabFrame, tabCount: 2))
-        let tab2 = add(StubWindow(id: 301, appName: "Terminal", frame: tabFrame, tabCount: 2))
-        placement.assign(tab1.snapshot(), to: 1)
-        placement.assign(tab2.snapshot(), to: 1)
-
-        offScreenWindowIds = [300]
-        placement.dropWindowsThatLeftTheDesktop()
-
-        XCTAssertEqual(workspaces.allWindowIds, [100, 200, 300, 301])
+            workspaces.allWindowIds.forEach { placement.drop($0, reason: "test") }
+        }
     }
 
     func testClosedWindowsAreTheCurrentWorkspaceWindowsTheScreenNoLongerShows() {
@@ -345,16 +335,6 @@ final class WindowPlacementTests: EngineTestCase {
         XCTAssertEqual(win.snapshotReadCount, reads)
     }
 
-    func testKeepsAWindowThatWentFullScreen() {
-        let (active, _) = seedActiveAndParkedWindows()
-
-        active.isFullScreen = true
-        offScreenWindowIds = [100]
-        placement.dropWindowsThatLeftTheDesktop()
-
-        XCTAssertEqual(workspaces.allWindowIds, [100, 200])
-    }
-
     func testReleaseToFullScreenRecordsTheWorkspaceTheWindowLeaves() {
         let win = add(StubWindow(id: 100))
         placement.assign(win.snapshot(), to: 1)
@@ -388,14 +368,5 @@ final class WindowPlacementTests: EngineTestCase {
 
         XCTAssertFalse(placement.followBackFromFullScreen(win.snapshot(), to: 1))
         XCTAssertEqual(workspaces.current, 2)
-    }
-
-    @discardableResult
-    private func seedActiveAndParkedWindows() -> (active: StubWindow, parked: StubWindow) {
-        let active = add(StubWindow(id: 100))
-        let parked = add(StubWindow(id: 200))
-        placement.assign(active.snapshot(), to: 1)
-        placement.assign(parked.snapshot(), to: 2)
-        return (active, parked)
     }
 }

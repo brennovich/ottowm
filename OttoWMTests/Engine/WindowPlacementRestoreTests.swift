@@ -60,15 +60,10 @@ final class WindowPlacementRestoreTests: EngineTestCase {
     }
 
     func testRestoreRefitsTheParkedWindowsSavedOnTheSameDisplayWithAnotherGeometry() {
-        let smaller = Display(
-            id: Display.standard.id,
-            fullFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
-            visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 875)
-        )
-        let stuck = add(StubWindow(id: 200, frame: hiddenEdgeFrame(size: parkedFrom.size, on: smaller)))
-        let fitted = DisplayChange(from: smaller, to: .standard).fit.frame(parkedFrom)
+        let stuck = add(StubWindow(id: 200, frame: hiddenEdgeFrame(size: parkedFrom.size, on: .smallerStandard)))
+        let fitted = DisplayChange(from: .smallerStandard, to: .standard).fit.frame(parkedFrom)
 
-        restore([stuck], from: savedState([(stuck, 2)], parked: [200: parkedFrom], on: smaller))
+        restore([stuck], from: savedState([(stuck, 2)], parked: [200: parkedFrom], on: .smallerStandard))
 
         XCTAssertEqual(placement.parked, [200: fitted])
     }

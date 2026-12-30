@@ -16,18 +16,12 @@ final class RunningApplicationsObserverTests: XCTestCase {
 
     func testStartOverlapsTheApplicationsItSubscribes() {
         harness.apps = (1...8).map { StubRunningApplication(pid: pid_t(900 + $0)) }
-        let firstStart = DispatchSemaphore(value: 1)
-        let anotherStart = DispatchSemaphore(value: 0)
-        harness.windowEvents.onStart = {
-            if firstStart.wait(timeout: .now()) == .success {
-                XCTAssertEqual(anotherStart.wait(timeout: .now() + 2), .success)
-            } else {
-                anotherStart.signal()
-            }
-        }
+        let overlap = Overlap()
+        harness.windowEvents.onStart = overlap.arrive
 
         _ = harness.start()
 
+        XCTAssertTrue(overlap.happened)
         XCTAssertEqual(harness.windowEvents.startedPids.count, 8)
     }
 
