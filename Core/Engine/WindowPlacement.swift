@@ -231,7 +231,7 @@ final class WindowPlacement {
 
         let misplaced = absorbed.sorted().map { (windowId: $0, parked: workspaces.workspace(for: $0) != workspaces.current) }
             .filter { $0.parked != parkedWindows.isParked($0.windowId) }
-        place(misplaced)
+        dropGone(in: place(misplaced))
     }
 
     /// Puts the windows back in the workspaces the state holds them in, and takes the others

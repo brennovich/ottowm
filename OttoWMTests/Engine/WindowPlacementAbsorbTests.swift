@@ -74,4 +74,22 @@ final class WindowPlacementAbsorbTests: EngineTestCase {
 
         XCTAssertEqual(anchor.pinCount, 1)
     }
+
+    func testAbsorbingDropsAWindowTheDesktopReportsGone() {
+        let state = stateOfTheRightEngine()
+        windows[200] = nil
+
+        placement.absorb(state)
+
+        XCTAssertEqual(workspaces.allWindowIds, [300])
+    }
+
+    func testAbsorbingDropsAGoneWindowThatHasNoRememberedFrame() {
+        placement.assign(add(StubWindow(id: 100)).snapshot(), to: 1)
+        let gone = StubWindow(id: 200, frame: onRight)
+
+        placement.absorb(savedState(current: 2, [(gone, 2)], on: .right))
+
+        XCTAssertEqual(workspaces.allWindowIds, [100])
+    }
 }
