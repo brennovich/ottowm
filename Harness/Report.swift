@@ -1,13 +1,10 @@
 import Foundation
 
-// The binary's own name, so the acceptance run and the benchmark label their output
-// without naming themselves.
 let harness = ProcessInfo.processInfo.processName
 
 let pollInterval: TimeInterval = 0.1
 let placementTimeout: TimeInterval = 15
-// A tab switch is a press and a redraw, not a window move, and a run that has other tabs to
-// try waits this out once per tab.
+// Shorter than `placementTimeout`: a run waits this out once per tab it tries.
 let tabSwitchTimeout: TimeInterval = 3
 
 var cleanups: [() -> Void] = []
@@ -17,8 +14,6 @@ func report(_ message: String) {
     fflush(stdout)
 }
 
-// Something the run went on without. Written to stderr, next to the failures, so it is
-// not buried in the iteration output.
 func warn(_ message: String) {
     FileHandle.standardError.write(Data("\(harness): WARNING, \(message)\n".utf8))
 }
@@ -29,8 +24,7 @@ func fail(_ message: String) -> Never {
     exit(EXIT_FAILURE)
 }
 
-// The probe returns nil once satisfied, otherwise what it sees now, so a timeout reports
-// more than "timed out".
+// The probe returns nil once satisfied, otherwise what it sees now, for the timeout message.
 func eventually(
     _ description: String,
     timeout: TimeInterval = placementTimeout,
@@ -47,9 +41,8 @@ func eventually(
             if announce { report("ok, \(description)") }
             return
         }
-        // NSWorkspace tracks the frontmost application through notifications delivered to
-        // the main run loop, so a probe that only sleeps reads the same stale value until
-        // the deadline. Running the run loop is what delivers them.
+        // NSWorkspace updates the frontmost application only while the main run loop runs, so a
+        // sleep here would leave the probe reading a stale value.
         RunLoop.current.run(until: Date().addingTimeInterval(interval))
     } while Date() < deadline
 

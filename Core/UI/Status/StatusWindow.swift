@@ -1,6 +1,5 @@
 import AppKit
 
-/// The About panel: the app identity on top, the status grid and the buttons. Draws a `StatusReport`.
 final class StatusWindow: NSPanel, StatusPanel {
     var perform: ((StatusAction) -> Void)?
 
@@ -45,8 +44,6 @@ final class StatusWindow: NSPanel, StatusPanel {
         contentView = layout()
     }
 
-    // MARK: StatusPanel
-
     func render(_ report: StatusReport) {
         versionLabel.stringValue = "\(report.version) (\(report.build))"
         systemLabel.stringValue = report.system
@@ -87,8 +84,6 @@ final class StatusWindow: NSPanel, StatusPanel {
         close()
     }
 
-    // MARK: NSPanel
-
     /// Esc. Neither NSWindow nor NSPanel closes on it, and an accessory app has no menu for Cmd-W.
     override func cancelOperation(_ sender: Any?) {
         performClose(nil)
@@ -102,8 +97,6 @@ final class StatusWindow: NSPanel, StatusPanel {
         if restore { previousApplication?.activate(options: []) }
         previousApplication = nil
     }
-
-    // MARK: Layout
 
     private func wire() {
         settingsButton.pressed = { [weak self] in self?.perform?(.openSettings) }
@@ -154,7 +147,6 @@ final class StatusWindow: NSPanel, StatusPanel {
         return stack
     }
 
-    /// The icon, the name, the version and the macOS line.
     private func header() -> [NSView] {
         let icon = NSImageView(image: NSApp.applicationIconImage)
         icon.imageScaling = .scaleProportionallyUpOrDown
@@ -262,7 +254,6 @@ private final class StateView: NSStackView {
     }
 }
 
-/// A push button running a closure, so the window needs no selector per button.
 private final class ActionButton: NSButton {
     var pressed: (() -> Void)?
 

@@ -47,7 +47,6 @@ struct WorkArea {
         hiddenEdge.holds(frame) ? centered(frame.size) : frame
     }
 
-    /// Whether the window covers the target, within a tolerance.
     func fills(_ current: CGRect, _ target: CGRect) -> Bool {
         abs(current.minX - target.minX) <= Self.filledTolerance
             && abs(current.minY - target.minY) <= Self.filledTolerance

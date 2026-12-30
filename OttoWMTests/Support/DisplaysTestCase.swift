@@ -1,8 +1,6 @@
 import CoreGraphics
 import XCTest
 
-/// The fixture the `Displays` test cases share: a standard and a right display, and an engine per display over
-/// `StubDesktop`s.
 class DisplaysTestCase: WindowSystemTestCase {
     let onStandard = CGRect(x: 100, y: 100, width: 800, height: 600)
     let onRight = CGRect(x: 2000, y: 100, width: 800, height: 600)

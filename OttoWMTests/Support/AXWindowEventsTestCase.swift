@@ -3,8 +3,6 @@ import ApplicationServices
 import CoreGraphics
 import XCTest
 
-/// The fixture the `AXWindowEvents` test cases share: one harness over one application,
-/// and the events the window events report.
 class AXWindowEventsTestCase: XCTestCase {
     let harness = AXWindowEventsHarness()
     let app = StubRunningApplication(pid: 901)

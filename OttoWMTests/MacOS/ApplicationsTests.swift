@@ -2,8 +2,6 @@ import ApplicationServices
 import CoreGraphics
 import XCTest
 
-/// The applications known and the CGWindowID index of their windows, exercised through
-/// the `AXWindowEvents` calls that fill it.
 final class ApplicationsTests: AXWindowEventsTestCase {
     func testRemoveInvalidatesAndForgetsOnlyThatApplicationsWindows() {
         let other = StubRunningApplication(pid: 902)

@@ -1,6 +1,5 @@
 import Foundation
 
-/// What a button of the About window asks for.
 enum StatusAction: Equatable {
     case openSettings
     case revealConfig
@@ -12,7 +11,6 @@ enum StatusAction: Equatable {
     case openLoginItems
 }
 
-/// The window the About report is shown in. `StatusWindow` is the one the app runs with.
 protocol StatusPanel: AnyObject {
     var isVisible: Bool { get }
     var perform: ((StatusAction) -> Void)? { get set }

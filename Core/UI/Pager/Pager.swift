@@ -127,7 +127,6 @@ final class Pager {
         }
     }
 
-    /// `display` is the one the desktop parks windows on.
     private func place(on display: Display) {
         tabArea = TabArea(display: display)
         let primaryHeight = NSScreen.screens.first?.frame.height ?? display.fullFrame.height
@@ -163,7 +162,6 @@ final class Pager {
         updateCue()
     }
 
-    /// The one rule for the cue: it shows while the pager is shown and an app holds secure event input.
     /// The guard covers a repeated report of the flag.
     private func updateCue() {
         let shows = shown && secureInputIsActive

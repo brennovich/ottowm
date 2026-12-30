@@ -1,7 +1,6 @@
 import ApplicationServices
 
 final class Subscription {
-    /// The result of registering a process's notifications.
     enum Outcome: String {
         case active
         /// The process reports it has no such notification. A later attempt returns the same.

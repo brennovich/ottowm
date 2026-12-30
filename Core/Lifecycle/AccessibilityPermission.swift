@@ -1,8 +1,6 @@
 import AppKit
 import ApplicationServices
 
-/// The Accessibility permission OttoWM needs: whether it is granted now, the alerts that
-/// take the user to System Settings, and the watch on grants and revocations.
 struct AccessibilityPermission {
     enum Outcome {
         case granted

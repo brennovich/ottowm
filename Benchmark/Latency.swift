@@ -1,12 +1,10 @@
 import Foundation
 
-// One timed operation: how long it took, and how often it was read while it ran.
 struct Observation {
     let milliseconds: Double
     let sampling: Sampling
 }
 
-// One measured operation and the samples collected for it, in milliseconds.
 struct Latency {
     let operation: String
     private(set) var samples: [Double] = []
@@ -51,7 +49,7 @@ struct Latency {
         return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
     }
 
-    // Nearest rank, so every reported percentile is a sample that really happened.
+    // Nearest rank, so every reported percentile is a measured sample.
     private func percentile(_ fraction: Double, of sorted: [Double]) -> Double {
         guard !sorted.isEmpty else { return 0 }
         let rank = Int((fraction * Double(sorted.count)).rounded(.up)) - 1
@@ -60,7 +58,7 @@ struct Latency {
     }
 }
 
-// The mean gap between two reads of the desk, the resolution every latency is quoted at.
+// The mean gap between two reads of the desk.
 struct Sampling {
     private var polls = 0
     private var nanoseconds: UInt64 = 0
@@ -89,17 +87,14 @@ struct Summary: Codable {
     let p95: Double
     let max: Double
     let mean: Double
-    // The mean as a rate: the operations one second would fit. A latency inverted, not a
-    // throughput anyone measured.
+    // The inverse of the mean, not a measured throughput.
     let perSecond: Double
-    // The mean gap between two reads of the desk while this operation was running. Every
-    // latency above is only good to that much, and biased high by about half of it.
+    // The mean gap between two reads of the desk. Every latency is biased high by about half of it.
     let resolution: Double
     let samples: [Double]
 }
 
-// The machine and build a run's numbers came from: numbers from another machine, or from
-// another build on the same one, are comparable only when these match.
+// Numbers from another machine or another build are not comparable.
 struct Record: Codable {
     let recordedAt: String
     let version: String
@@ -165,7 +160,6 @@ struct Record: Codable {
         String(format: "%.1f", value)
     }
 
-    // Listing every window says nothing once there is more than one desk of them.
     private var desk: String {
         var seen: Set<String> = []
         let kinds = windows.filter { seen.insert($0).inserted }.joined(separator: ", ")

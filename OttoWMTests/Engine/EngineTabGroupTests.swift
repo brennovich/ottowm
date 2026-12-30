@@ -16,9 +16,6 @@ final class EngineTabGroupTests: EngineTestCase {
         XCTAssertEqual(workspaces.workspace(for: 301), 2)
     }
 
-    /// Merging opens no window and posts no notification, so the group of the tab acted on
-    /// is matched first: the maximize applies to the window, and the tab brought to the
-    /// front restores to the frame the tab it was merged with maximized from.
     func testAMaximizeIsUndoneThroughTheTabItsWindowWasMergedWith() {
         let stood = CGRect(x: 400, y: 300, width: 200, height: 200)
         let host = create(StubWindow(id: 300, appName: "Terminal", frame: stood))
@@ -46,9 +43,6 @@ final class EngineTabGroupTests: EngineTestCase {
         XCTAssertEqual(tab1.focusCount, 0)
     }
 
-    /// An application lists only the tab in front, so a tab brought to the front is found
-    /// at the switch. It joins the group before the windows that left the desktop are
-    /// dropped, and the tab it hid is not one of them.
     func testATabBroughtToTheFrontKeepsTheTabItHidManaged() {
         let tab1 = create(StubWindow(id: 300, appName: "Terminal", frame: tabFrame, tabCount: 2))
         moveFocusedWindow(create(StubWindow(id: 100)), to: 3)

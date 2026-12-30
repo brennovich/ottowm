@@ -1,6 +1,5 @@
 import AppKit
 
-/// The window one pager view is shown in. `OverlayPanel` is the one the app runs with.
 protocol Panel: AnyObject {
     var windowNumber: Int { get }
 

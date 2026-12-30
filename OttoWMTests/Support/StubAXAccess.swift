@@ -8,8 +8,7 @@ final class StubAXAccess {
     var windowIds: [AXUIElement: CGWindowID] = [:]
     var frontmost: NSRunningApplication?
 
-    // The start scan reads the applications on several threads at once, so what it
-    // records is read and written from all of them.
+    // Scans run the applications on several threads.
     private let lock = NSLock()
     private var recordedReads: [(element: AXUIElement, attributes: [AXAttribute])] = []
     private var recordedWindowIdReads: [AXUIElement] = []

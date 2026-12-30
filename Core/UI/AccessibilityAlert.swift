@@ -1,7 +1,5 @@
 import AppKit
 
-/// The alerts asking for the Accessibility permission: open System Settings, or restart.
-/// `.confirm` is the button of the request, `.quit` the dismissal.
 enum AccessibilityAlert {
     static func ask(_ request: AccessibilityPermission.Request) -> AccessibilityPermission.Response {
         NSApp.setActivationPolicy(.regular)

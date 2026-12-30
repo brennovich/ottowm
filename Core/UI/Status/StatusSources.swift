@@ -1,7 +1,6 @@
 import AppKit
 import ApplicationServices
 
-/// Where the About window reads each value from. The defaults are the app's; tests replace them.
 struct StatusSources {
     var version: () -> String = { AppInfo.version() }
     var build: () -> String = { AppInfo.build() }

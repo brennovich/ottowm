@@ -1,7 +1,5 @@
 import AppKit
 
-/// The alert showing the config error that stopped a load. `.restart` relaunches OttoWM,
-/// `.dismiss` quits at boot and keeps the bindings already up on a reload.
 enum ConfigAlert {
     enum Request {
         case boot

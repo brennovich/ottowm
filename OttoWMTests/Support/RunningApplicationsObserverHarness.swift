@@ -5,8 +5,7 @@ final class RunningApplicationsObserverHarness {
     let center = NotificationCenter()
     var apps: [NSRunningApplication] = []
     var excludedPids: Set<pid_t> = []
-    // What one attempt against an application that is not answering costs, so a test
-    // that runs the retries also spends the time they would really take.
+    // The time one attempt against an unreachable application takes.
     let retryStep: TimeInterval = 0.4
     var clock = Date(timeIntervalSinceReferenceDate: 0)
 

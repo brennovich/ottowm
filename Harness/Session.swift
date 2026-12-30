@@ -10,13 +10,11 @@ let terminationTimeout: TimeInterval = 5
 let tapSettleSeconds: TimeInterval = 1
 let windowSettleSeconds: TimeInterval = 2
 
-// Core/Model/HiddenEdge.swift parks a window 1px past the right edge, and macOS
-// clamps it back by an unspecified amount. HiddenEdge.holds allows the same 10px.
+// Core/Model/HiddenEdge.swift parks a window 1px inside the right edge and macOS clamps it
+// back by an unspecified amount. `HiddenEdge.holds` allows the same 10px.
 let hiddenEdgeMargin: CGFloat = 10
 let restoreTolerance: CGFloat = 2
 
-// A window the run drives, and the frame it was read at, which it goes back to whenever it
-// is not parked.
 struct Subject {
     let name: String
     let bundleId: String
@@ -34,12 +32,8 @@ struct Subject {
             && abs(frame.minY - originalFrame.minY) <= restoreTolerance
     }
 
-    // Whether the window is at a frame, the size included, for a scene that asserts a
-    // maximize or a tile: isWhereItWas reads the origin alone, which a window still filling
-    // the screen satisfies as well as one put back.
-    //
-    // The size is allowed more room than the origin because an application takes the
-    // position it is handed but rounds the size to one it can take.
+    // The size gets more room than the origin: an application takes the position it is given but
+    // rounds the size.
     func stands(at target: CGRect, sizedWithin sizeTolerance: CGFloat = restoreTolerance) -> Bool {
         guard let frame = frame() else { return false }
 
@@ -49,22 +43,16 @@ struct Subject {
             && abs(frame.height - target.height) <= sizeTolerance
     }
 
-    // The frame it was read at, the size included.
     var isAsItWas: Bool {
         stands(at: originalFrame, sizedWithin: refitTolerance)
     }
 
-    // Brings this window's tab to the front, so what a check reads next is the frame the
-    // window is at rather than the one it had when the tab was last in front. A window that
-    // is not a tab is already the one its application lists.
     func bringToFront() {
         bringTabToFront(window, ofApplication: bundleId, named: name)
     }
 
-    // Puts the window back where it was read, for a scene that leaves it elsewhere and is
-    // followed by one that reads the frame it started from. The frame is written rather than
-    // a hotkey posted: no action takes a window to a frame of the run's choosing, and OttoWM
-    // records nothing about a window that is only moved.
+    // The frame is written because no hotkey takes a window to an arbitrary frame. OttoWM records
+    // nothing about a window that is only moved.
     func putBack() {
         eventually("\(name) is back at \(originalFrame)") {
             setAXFrame(of: window, to: originalFrame)
@@ -73,8 +61,6 @@ struct Subject {
         }
     }
 
-    // The hotkeys act on the focused window, and a workspace switch moves the focus to an
-    // arbitrary window, so a run that wants this one moved focuses it first.
     func focus() {
         AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementSetAttributeValue(window, kAXFocusedAttribute as CFString, kCFBooleanTrue)
@@ -83,9 +69,8 @@ struct Subject {
         eventually("\(name) is focused", announce: false) { lacksFocus() }
     }
 
-    // Brings the application to the front the way Cmd-Tab does, leaving which window takes
-    // the focus to the application. No AX write is made to the window: focus() makes them,
-    // and each one is a focus notification OttoWM could act on instead of the activation.
+    // No AX write is made to the window, unlike `focus`: each one is a focus notification OttoWM
+    // could act on instead of the activation.
     func activateApplication() {
         guard let application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else {
             fail("\(name) is not running")
@@ -94,7 +79,6 @@ struct Subject {
         application.activate()
     }
 
-    // Presses the window's close button and waits until its application no longer lists it.
     func close() {
         guard let closeButton = attribute(window, kAXCloseButtonAttribute) else { fail("\(name) shows no close button") }
         // swiftlint:disable:next force_cast
@@ -108,15 +92,13 @@ struct Subject {
         }
     }
 
-    // Whether this window has the focus right now, for a loop that polls without running
-    // the main run loop and so cannot use lacksFocus below.
+    // For a loop that polls without running the main run loop, which `lacksFocus` needs.
     var hasFocus: Bool {
         systemFocusedWindow().map { CFEqual($0, window) } ?? false
     }
 
-    // Nil when this window is the one a hotkey would act on, otherwise where the focus
-    // actually is. Asked for the way OttoWM asks in Core/MacOS/AX/AXWindow.focused(), the
-    // focused window of the frontmost application.
+    // Reads the focus the way `AXWindow.focused` does: the focused window of the frontmost
+    // application.
     func lacksFocus() -> String? {
         guard let frontmost = NSWorkspace.shared.frontmostApplication else { return "nothing is frontmost" }
         guard frontmost.bundleIdentifier == bundleId else {
@@ -131,37 +113,27 @@ struct Subject {
     }
 }
 
-// Drives the installed OttoWM.app the way a user does: real hotkeys through the event
-// tap, real windows read back through the accessibility API. Nothing here imports the
-// app's own code on purpose, the bundle under test is the one shipped in the release zip.
-//
-// The desk it sets up is a file browser, a terminal, a browser and an editor, because a
-// workspace switch costs what the windows on it cost.
+// Drives the installed OttoWM.app with real hotkeys and reads real windows through the
+// accessibility API. It imports none of the app's code: the bundle under test is the one shipped
+// in the release zip.
 struct Session {
     private(set) var ottowm: Process
     // The window the hotkeys move between workspaces.
     let movable: Subject
-    // The ones that only move because the workspace they are on was left.
     let others: [Subject]
-    // The tab behind one of the desk's windows, for a scene that drives a window its
-    // application shows one tab of at a time. Kept out of the desk: a tab that is not in
-    // front reports the frame it had when it last was, so a check made over every subject
-    // would read a value that cannot change.
+    // Left out of `subjects`: a tab in the background reports the frame it had when it was last in
+    // front.
     let backgroundTab: Subject?
 
     private let hiddenEdgeX: CGFloat
 
     var subjects: [Subject] { others + [movable] }
 
-    // Every instance is a whole desk of its own, so a run at two costs twice what a run at
-    // one costs, and the difference between them is what a window adds.
-    //
-    // An arranged desk is put in the four quarters of the screen instead of wherever macOS
-    // placed it, for a run that asserts which window a focus move lands on and has to know
-    // the geometry to do it.
-    //
-    // A tabbed desk shows a second terminal window merged into the first, so the run drives
-    // one window its application shows a tab of at a time.
+    // - Parameter instances: each one is a whole desk, so the difference between a run at two and a
+    //   run at one is what its windows cost.
+    // - Parameter arranged: puts the desk in the four quarters of the screen, for a run that
+    //   asserts which window a focus move lands on.
+    // - Parameter tabbed: merges a second terminal window into the first.
     static func start(instances: Int = 1, arranged: Bool = false, tabbed: Bool = false) -> Session {
         guard AXIsProcessTrusted() else {
             fail("""
@@ -182,9 +154,8 @@ struct Session {
         let sources = stageDesk(instances: instances)
         let ottowm = launchOttoWM()
 
-        // Each window is claimed as it is found, because two instances of the same desk put
-        // two windows of the same application on screen and the second must not be matched
-        // by the first one's title.
+        // Two instances show two windows of the same application, and the second must not be matched
+        // by the title of the first.
         var claimed: [AXUIElement] = []
         let windows = sources.map { source -> (String, String, AXUIElement) in
             let window = openWindow(source, claimed: claimed)
@@ -197,8 +168,7 @@ struct Session {
 
         if arranged { arrange(windows) }
 
-        // Everything is up and nothing else moves on its own, so the frames read now are
-        // the ones the windows go back to after every switch.
+        // The frames read next are the ones the windows are expected back at.
         Thread.sleep(forTimeInterval: windowSettleSeconds)
 
         let hiddenEdgeX = CGDisplayBounds(CGMainDisplayID()).maxX - 1
@@ -218,9 +188,7 @@ struct Session {
 
         guard let movable = subjects.last else { fail("no window to drive") }
 
-        // The two tabs are one window, so the one behind takes the frame the desk window
-        // was arranged to rather than the stale one it reports before it is brought to the
-        // front.
+        // The background tab reports a stale frame, so it takes the frame of the tab in front.
         let backgroundTab = tab.map { source, window -> Subject in
             guard let front = subjects.first(where: { $0.bundleId == source.bundleId }) else {
                 fail("the desk shows no \(source.bundleId) window for the tab to stand behind")
@@ -243,8 +211,6 @@ struct Session {
         return session
     }
 
-    // The subject opened in the named application, for a scene that drives one of the
-    // desk's other windows rather than the movable one.
     func subject(named name: String) -> Subject {
         guard let subject = subjects.first(where: { $0.name == name }) else {
             fail("no subject named \(name)")
@@ -252,8 +218,6 @@ struct Session {
         return subject
     }
 
-    // Opens a window mid-run, for a scene that checks what OttoWM does with one it did not
-    // find at launch. The frame is read once the window has settled, like the desk's.
     func open(_ source: WindowSource) -> Subject {
         let window = openWindow(source, claimed: subjects.map(\.window))
         Thread.sleep(forTimeInterval: windowSettleSeconds)
@@ -263,13 +227,10 @@ struct Session {
         return Subject(name: source.name, bundleId: source.bundleId, window: window, originalFrame: frame)
     }
 
-    // Waits for the focus a hotkey was asked to move, and reports where it actually is
-    // when it gives up.
     func expectFocused(_ subject: Subject) {
         eventually("the \(subject.name) window took the focus") { subject.lacksFocus() }
     }
 
-    // Where every window is right now, for the message a wait prints when it gives up.
     var standing: String {
         subjects
             .map { "\($0.name) \(isParked($0) ? "parked" : "at \($0.frame().map { "\($0.origin)" } ?? "nowhere")")" }
@@ -282,8 +243,6 @@ struct Session {
         return frame.minX >= hiddenEdgeX - hiddenEdgeMargin
     }
 
-    // Waits for every subject to satisfy the expectation, and reports which ones do not
-    // and where they are when it gives up.
     func expect(_ description: String, _ subjects: [Subject], _ satisfies: (Subject) -> Bool) {
         eventually(description) {
             let pending = subjects.filter { !satisfies($0) }
@@ -295,9 +254,7 @@ struct Session {
         }
     }
 
-    // Adds a binding to the staged configuration, for a run that asks OttoWM to reload it
-    // and then posts the key it names. Appended rather than written over: the run still
-    // needs the quit and restart bindings the staged defaults carry.
+    // Appended: the run still needs the quit and restart bindings of the staged defaults.
     func rebind(_ line: String) {
         guard let staged = try? String(contentsOf: stagedConfig, encoding: .utf8) else {
             fail("cannot read the staged configuration at \(stagedConfig.path)")
@@ -317,17 +274,13 @@ struct Session {
         Thread.sleep(forTimeInterval: tapSettleSeconds)
     }
 
-    // OttoWM puts every parked window back on the way out, so a check of the desk waits
-    // for it to exit.
     func waitForExit() {
         eventually("OttoWM exited") { [ottowm] in
             ottowm.isRunning ? "still running" : nil
         }
     }
 
-    // OttoWM saves its state on a timer, and only when it changed, so a crash loses whatever
-    // changed since the last save. A run that crashes it on purpose waits for a save that
-    // happened after the change it wants kept.
+    // OttoWM saves its state on a timer, so a crash loses what changed since the last save.
     func waitForStateSave(after change: Date) {
         eventually("OttoWM saved its state") {
             let modified = (try? stateFile.resourceValues(forKeys: [.contentModificationDateKey]))?
@@ -339,14 +292,12 @@ struct Session {
         }
     }
 
-    // Ends OttoWM the way a crash does: no quit handler runs, so nothing parked is put back.
+    // No quit handler runs, so no parked window is put back.
     func crash() {
         kill(ottowm.processIdentifier, SIGKILL)
         waitForExit()
     }
 
-    // Launches OttoWM again once the one before has exited, for a run that checks what the
-    // new instance restores from the state the old one saved.
     mutating func relaunch() {
         waitForExit()
         ottowm = launchOttoWM()
@@ -358,11 +309,9 @@ struct Session {
     }
 }
 
-// Opens the second terminal window and merges it into the one the desk already shows.
-// Merged before the desk is arranged, and with the desk's own window brought back to the
-// front after: the merge leaves an arbitrary window in front, and what the run arranges and
-// reads afterwards has to be the tab it claimed. The tab bar goes up before
-// the second window opens so neither of them changes size when they become tabs.
+// Runs before the desk is arranged. The merge leaves an arbitrary tab in front, so the desk's
+// own window is brought back to the front after it. The tab bar goes up before the second window
+// opens so neither window changes size in the merge.
 private func stageTab(
     alongside windows: [(String, String, AXUIElement)], claimed: inout [AXUIElement]
 ) -> (WindowSource, AXUIElement) {
@@ -383,18 +332,15 @@ private func stageTab(
 private func launchOttoWM() -> Process {
     let ottowm = Process()
     ottowm.executableURL = URL(fileURLWithPath: "\(appPath)/Contents/MacOS/OttoWM")
-    // The state file goes to the staged directory too, so the run starts from no saved state
-    // and leaves the real one alone.
+    // The staged state directory starts the run with no saved state and leaves the real one alone.
     ottowm.environment = ProcessInfo.processInfo.environment.merging(
         ["XDG_CONFIG_HOME": temporaryDirectory.path, "XDG_STATE_HOME": temporaryDirectory.path]
     ) { _, staged in staged }
 
     guard (try? ottowm.run()) != nil else { fail("cannot launch \(ottowm.executableURL!.path)") }
 
-    // Waited out rather than only asked to quit, and killed if it does not go: the next
-    // harness run refuses to start while an OttoWM is up, and CI runs them back to back.
-    // AppKit takes its time with a SIGTERM that lands while the app is still working
-    // through the events it was sent.
+    // The next harness run refuses to start while an OttoWM is up. AppKit can delay a SIGTERM that
+    // arrives while the app is still handling events.
     cleanups.append {
         guard ottowm.isRunning else { return }
 
@@ -427,8 +373,8 @@ private func launchOttoWM() -> Process {
         return log.contains("launched") ? nil : "no launch line logged yet"
     }
 
-    // The launch line is logged a few statements before the event tap is created, and a
-    // hotkey posted in between is lost.
+    // The launch line is logged before the event tap is created, and a hotkey posted in between is
+    // lost.
     Thread.sleep(forTimeInterval: tapSettleSeconds)
 
     return ottowm

@@ -1,7 +1,7 @@
 import AppKit
 
-/// Copies of the tab shape rising from under the tab, spreading past it and fading, running as long as the flag stays set:
-///   - Red: the cue that an app holds secure event input, where no binding works.
+/// Rings that rise from under the tab, spread past it and fade while an app holds secure event input, where no binding
+/// works.
 final class CueView: SlidingView {
     /// Rounded up, since `NSWindow` rounds a fractional content size up: a ring anchored at the fractional
     /// size would land inside the panel and leave a gap against the screen edge.
@@ -14,7 +14,6 @@ final class CueView: SlidingView {
     /// Where a ring starts, as a share of the tab. Under 1 it starts hidden behind the tab, which is opaque and one
     /// window level above, so its fade in is never seen.
     private static let startScale: CGFloat = 0.75
-    /// Where a ring ends, as a share of the tab.
     private static let reach: CGFloat = 1.35
     private static let ringCount = 3
     private static let period: TimeInterval = 3

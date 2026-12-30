@@ -17,8 +17,6 @@ final class OriginalFramesTests: XCTestCase {
         XCTAssertEqual(originalFrames.originalFrame(of: 100), original)
     }
 
-    /// Filling again at another target must not record the frame the first fill gave the
-    /// window, which would strand it there.
     func testASecondFillKeepsTheFrameFromBeforeTheFirst() {
         originalFrames.record([.filled(100, from: original)])
         originalFrames.record([.filled(100, from: filled)])
@@ -61,8 +59,6 @@ final class OriginalFramesTests: XCTestCase {
         XCTAssertNil(originalFrames.originalFrame(of: 100))
     }
 
-    /// The tab a fill went through can close while its siblings stay filled, so the frame
-    /// cannot live with that tab alone.
     func testTheFrameOutlivesTheTabTheFillWentThrough() {
         tabs = [100: [100, 200], 200: [100, 200]]
         originalFrames.record([.filled(200, from: original)])
@@ -73,8 +69,6 @@ final class OriginalFramesTests: XCTestCase {
         XCTAssertEqual(originalFrames.originalFrame(of: 100), original)
     }
 
-    /// A tab opened while the window is filled outlives the tabs the fill recorded, so it
-    /// takes the frame when it joins.
     func testATabThatJoinsAFilledWindowTakesItsFrame() {
         originalFrames.record([.filled(100, from: original)])
 

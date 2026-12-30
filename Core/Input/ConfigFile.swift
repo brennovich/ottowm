@@ -12,8 +12,6 @@ enum ConfigFile {
         bundle.url(forResource: name, withExtension: nil)
     }
 
-    /// Writes the bundled defaults to the user path, creating its directory. Nothing is written when the bundled
-    /// file is missing.
     static func writeDefaults(bundle: Bundle = .main, environment: [String: String] = ProcessInfo.processInfo.environment) {
         let path = path(environment: environment)
         guard let bundledPath = bundledPath(bundle), let text = try? String(contentsOf: bundledPath, encoding: .utf8) else {

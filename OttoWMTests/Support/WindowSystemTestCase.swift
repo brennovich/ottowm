@@ -1,8 +1,6 @@
 import CoreGraphics
 import XCTest
 
-/// The fixture the engine and `Displays` test cases share: a window system over a dictionary of
-/// `StubWindow`s, and a `SavedState` builder.
 class WindowSystemTestCase: XCTestCase {
     var windows: [CGWindowID: StubWindow] = [:]
     var focused: StubWindow?

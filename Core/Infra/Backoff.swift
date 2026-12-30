@@ -1,6 +1,5 @@
 import Foundation
 
-/// Repeats an attempt with the delay doubled each time, from `first` up to `last`.
 struct Backoff {
     static let onMainQueue: (TimeInterval, @escaping () -> Void) -> Void = { delay, work in
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)

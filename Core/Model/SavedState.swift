@@ -18,7 +18,6 @@ struct SavedState: Codable, Equatable {
     }
 }
 
-/// What the state file holds: the state of each display, and the layouts all displays share.
 struct SavedSession: Codable, Equatable {
     let displays: [SavedState]
     let layouts: [DisplayID: [CGWindowID: CGRect]]

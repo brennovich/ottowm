@@ -24,8 +24,7 @@ func axFrame(of window: AXUIElement) -> CGRect? {
     return CGRect(origin: origin, size: size)
 }
 
-// Puts a window where a run needs it, rather than wherever macOS placed it. The
-// application may clamp or round the frame, so a caller that cares reads it back.
+// The application may clamp or round the frame.
 func setAXFrame(of window: AXUIElement, to frame: CGRect) {
     var origin = frame.origin
     var size = frame.size
@@ -46,8 +45,6 @@ func title(of window: AXUIElement) -> String? {
     attribute(window, kAXTitleAttribute) as? String
 }
 
-// A named item of a named menu, pressable without opening the menu. Used for what no
-// command line flag offers.
 func menuItem(ofApplication pid: pid_t, menu: String, named name: String) -> AXUIElement? {
     guard let bar = attribute(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else { return nil }
 
@@ -60,14 +57,11 @@ func menuItem(ofApplication pid: pid_t, menu: String, named name: String) -> AXU
     return (attribute(list, kAXChildrenAttribute) as? [AXUIElement])?.first { title(of: $0) == name }
 }
 
-// The system wide element, built once: a benchmark reads its clock before the hotkey goes
-// out, so anything built inside a probe is charged to the app as latency.
+// Built once, so a benchmark probe does not count it as latency of the app.
 private let systemWide = AXUIElementCreateSystemWide()
 
-// The focused window as the accessibility API reports it, rather than through
-// NSWorkspace.frontmostApplication, which only updates when the main run loop runs. A
-// measuring loop that polls without running it would read the same stale value until it
-// gave up.
+// NSWorkspace.frontmostApplication updates only while the main run loop runs, which the
+// benchmark's polling loop does not do.
 func systemFocusedWindow() -> AXUIElement? {
     guard let application = attribute(systemWide, kAXFocusedApplicationAttribute) else { return nil }
     // swiftlint:disable force_cast

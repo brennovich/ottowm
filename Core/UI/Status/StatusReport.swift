@@ -1,4 +1,3 @@
-/// Every value the About window shows, read at one moment.
 struct StatusReport: Equatable {
     struct Setting: Equatable {
         let requirement: Requirement
@@ -31,7 +30,6 @@ struct StatusReport: Equatable {
         return commands.isEmpty ? "" : (commands + ["killall Dock"]).joined(separator: "\n")
     }
 
-    /// The plain text put on the clipboard by Copy diagnostics.
     var text: String {
         var lines = [
             "OttoWM \(version) (\(build))",

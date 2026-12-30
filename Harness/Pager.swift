@@ -1,10 +1,8 @@
 import AppKit
 import Carbon
 
-// The panels OttoWM shows on its own: its on-screen windows by window number and frame,
-// read from the window server, which reports frames in top left coordinates already.
-// Only the owner, the number and the bounds are read, none of which needs a Screen
-// Recording grant.
+// The window server reports frames in top left coordinates. The owner, the number and the
+// bounds need no Screen Recording grant.
 func pagerWindows(of pid: pid_t) -> [CGWindowID: CGRect] {
     let listed = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
 
@@ -19,18 +17,14 @@ func pagerWindows(of pid: pid_t) -> [CGWindowID: CGRect] {
     }
 }
 
-// The bottom right corner of the display the pager is shown on, which is the primary one, in
-// the same top left coordinates.
 func pagerCorner() -> CGPoint {
     let screen = NSScreen.screens[0]
 
     return CGPoint(x: screen.frame.maxX, y: screen.frame.height - screen.frame.minY)
 }
 
-// The window server flag an application sets while a password field has focus. While it is
-// set no key event is delivered to an event tap, the hotkeys this run posts included, so a
-// scene that takes it releases it before the run goes on, and the cleanup releases it too
-// for a run that ends in between.
+// No key event is delivered to an event tap while the flag is set, the hotkeys this run posts
+// included.
 func holdSecureEventInput() {
     cleanups.append { DisableSecureEventInput() }
     EnableSecureEventInput()

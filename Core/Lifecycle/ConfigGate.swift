@@ -1,6 +1,3 @@
-/// Reads the config OttoWM boots with, and offers the user a restart or a quit when it does
-/// not parse: `.loaded` carries the config to bind, `.relaunching` means a new instance is
-/// coming up, `.quit` that the alert was dismissed.
 struct ConfigGate {
     enum Outcome: Equatable {
         case loaded(Config)

@@ -36,8 +36,6 @@ final class RunningApplicationsObserverResyncTests: XCTestCase {
         XCTAssertFalse(harness.scheduledRetries.isEmpty)
     }
 
-    // The sweep runs before the scan, so a window it drops is not handed back as one to
-    // enroll again.
     func testResyncSweepsBeforeScanning() {
         harness.apps = [StubRunningApplication(pid: 901)]
         _ = harness.start()

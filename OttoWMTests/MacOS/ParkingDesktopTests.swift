@@ -37,8 +37,6 @@ final class ParkingDesktopTests: XCTestCase {
         reframe([FrameRequest(windowId: windowId, change: change)])
     }
 
-    /// Mirrors what `WindowPlacement` does around an unpark: hands the desktop the frame the
-    /// window was parked from.
     @discardableResult
     private func unpark(_ windowId: CGWindowID) -> [FrameOutcome] {
         reframe(windowId, .unpark(parkedWindows.parkedFrom(of: windowId)))

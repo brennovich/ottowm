@@ -25,8 +25,6 @@ final class AdmissionTests: EngineTestCase {
         XCTAssertEqual(admission.verdict(for: win.snapshot()), .retry)
     }
 
-    /// The shape rules a window out for good, so it is refused rather than retried even
-    /// when the desktop alone would call for another read.
     func testRefusesAWindowItsShapeRulesOutWhileAnotherNativeSpaceIsInFront() {
         let elsewhere = add(StubWindow(id: 100))
         workspaces.assign(elsewhere.snapshot(), to: 1)

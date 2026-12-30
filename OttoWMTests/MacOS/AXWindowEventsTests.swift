@@ -2,7 +2,6 @@ import ApplicationServices
 import CoreGraphics
 import XCTest
 
-/// The AX notifications a watched application delivers, translated into `WindowEvent`.
 final class AXWindowEventsTests: AXWindowEventsTestCase {
     func testNotificationMapping() {
         let cases: [(notification: String, known: Bool, id: CGWindowID, expected: [String])] = [
@@ -108,8 +107,6 @@ final class AXWindowEventsTests: AXWindowEventsTestCase {
         XCTAssertNil(applications.findWindow(by: 300))
     }
 
-    /// Sends one notification against a fixture of its own, so a table row never sees the
-    /// windows another row registered.
     private func descriptions(
         of notification: String,
         sentTo element: (AXWindowEventsHarness) -> AXUIElement

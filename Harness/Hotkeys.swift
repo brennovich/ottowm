@@ -1,16 +1,12 @@
 import CoreGraphics
 
-// Only the raw event flags tell the left Option key from the right one, and the bundled
-// workspace bindings are all left Option, so the device dependent bits of
-// Core/Input/KeyCombo.swift have to be set by hand. System Events cannot produce them.
-// The bundled quit and restart bindings are hyper, which takes either side of every
-// modifier, so the masks alone match them.
+// The device dependent bits of Core/Input/KeyCombo.swift. Only they tell the left Option key
+// from the right one, and System Events cannot produce them.
 let leftOptionBit: UInt64 = 0x20
 let leftShiftBit: UInt64 = 0x2
 
-// The bundled bindings name the left Option key, so every combo carries its device bit.
-// `ctrl` and `shift` are named without a side, and Core/Input/KeyCombo.swift matches
-// those on the mask alone.
+// The bundled bindings name the left Option key. `ctrl` and `shift` are named without a side,
+// so the mask alone matches them.
 let leftOption = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | leftOptionBit)
 let leftOptionShift = CGEventFlags(
     rawValue: leftOption.rawValue | CGEventFlags.maskShift.rawValue | leftShiftBit
@@ -21,30 +17,26 @@ let leftOptionControlShift = CGEventFlags(rawValue: leftOptionShift.rawValue | C
 let keyCodesByWorkspace: [Int: CGKeyCode] = [1: 18, 2: 19, 3: 20, 4: 21, 5: 23]
 let quitKeyCode: CGKeyCode = 12
 let restartKeyCode: CGKeyCode = 15
-// Core/Input/Action.swift moves a window 15 points when the binding names no distance,
-// which the bundled move-window bindings do not.
+// The default `spacing` of Core/Input/Config.swift, which a move and a resize step by.
 let moveWindowStep: CGFloat = 15
 
 let centerKeyCode: CGKeyCode = 8
 let maximizeKeyCode: CGKeyCode = 46
 
-// The h/j/k/l the bundled focus, move-window and tile bindings share in
-// Core/Input/ottowm, told apart by the modifiers each one carries.
 enum Direction: String {
     case north, east, south, west
 }
 
 let keyCodesByDirection: [Direction: CGKeyCode] = [.west: 4, .south: 38, .north: 40, .east: 37]
 
-// The same h/j/k/l under Control and Shift, as the bundled resize bindings name them.
 enum ResizeChange: String {
     case wider, narrower, taller, shorter
 }
 
 let keyCodesByResizeChange: [ResizeChange: CGKeyCode] = [.narrower: 4, .taller: 38, .shorter: 40, .wider: 37]
 
-// Built once rather than per post: the benchmark reads its clock before the hotkey goes
-// out, so anything built inside post() is charged to the app as latency.
+// Built once: the benchmark starts its clock before the hotkey is posted, so anything built
+// inside post() counts as latency of the app.
 let eventSource: CGEventSource = {
     guard let source = CGEventSource(stateID: .hidSystemState) else { fail("cannot create an event source") }
 

@@ -23,8 +23,6 @@ final class StubDesktop: Desktop {
         self.anchor = anchor
     }
 
-    /// Moves the window as the real desktop does, so what is read back afterwards is where
-    /// the recovery put it.
     func recover(_ windows: [WindowSnapshot]) -> [WindowSnapshot] {
         recoveredWindowIds = windows.map(\.id)
         return windows.map { win in
@@ -38,9 +36,8 @@ final class StubDesktop: Desktop {
         }
     }
 
-    /// Records the request, and returns a frame for a park: every other frame a change
-    /// resolves to needs the screen bounds, which the real desktop owns. An arrange or a
-    /// restore carries its frame, so the window is moved there.
+    /// Moves the window only for a change that carries its frame. The others need the work area, which
+    /// the real desktop owns.
     func reframe(_ requests: [FrameRequest]) -> [FrameOutcome] {
         reframeBatches.append(requests.map(\.windowId))
         reframeCalls.append(contentsOf: requests)

@@ -1,4 +1,3 @@
-/// A list of handlers that each receive every event reported.
 struct Broadcast<Event> {
     private var handlers: [(Event) -> Void] = []
 

@@ -98,7 +98,6 @@ final class Displays {
         }
     }
 
-    /// Writes nothing when the session is the one written last.
     func saveState() {
         let session = SavedSession(displays: engines.map(\.savedState), layouts: layouts.all)
         guard session != lastWritten else { return }

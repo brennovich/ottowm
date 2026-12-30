@@ -51,8 +51,6 @@ final class EngineLifecycleTests: EngineTestCase {
         XCTAssertEqual(workspaces.current, 2)
     }
 
-    // Events are dropped while the screen is locked, so a window that appeared behind the
-    // login window belongs to no workspace and no switch would ever move it.
     func testResyncEnrollsOnlyTheWindowsNoWorkspaceKnowsIntoTheCurrentWorkspace() {
         let known = create(StubWindow(id: 100))
         moveFocusedWindow(known, to: 2)

@@ -270,7 +270,6 @@ final class WindowPlacement {
         place(restoring)
     }
 
-    /// Pins the anchor when `body` takes the engine from holding no window to holding some.
     @discardableResult
     private func holdingFirstWindows<Result>(_ body: () -> Result) -> Result {
         let heldNone = workspaces.allWindowIds.isEmpty

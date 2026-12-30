@@ -70,7 +70,7 @@ final class Workspaces {
     }
 
     /// Re-matches the tab group of a window already assigned, for windows merged into tabs
-    /// after each was seen on its own. See `TabGroups.add`.
+    /// after each was seen on its own.
     func regroupTabs(of window: WindowSnapshot) {
         tabGroups.add(window)
     }

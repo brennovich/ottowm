@@ -11,7 +11,6 @@ extension WindowSystem {
     }
 }
 
-/// `level` keeps only the windows at that window level.
 func onScreenWindowFrames(level: Int? = nil) -> [CGWindowID: CGRect] {
     let onScreen = trace(.read, "CGWindowList") {
         CGWindowListCopyWindowInfo(

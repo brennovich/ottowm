@@ -14,7 +14,6 @@ extension Display {
         visibleFrame: CGRect(x: 0, y: 25, width: 2560, height: 1415)
     )
 
-    /// Right of `standard`.
     static let right = Display(
         id: DisplayID(rawValue: "right"),
         fullFrame: CGRect(x: 1792, y: -139, width: 1920, height: 1080),

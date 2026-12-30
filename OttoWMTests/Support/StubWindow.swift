@@ -12,9 +12,7 @@ final class StubWindow: Window {
     var isFullScreen: Bool
     var isMinimized: Bool
     private(set) var frame: CGRect
-    /// The smallest size the application accepts, as an app with a minimum window size does.
     var minimumSize: CGSize = .zero
-    /// The largest size the application accepts, as a fixed-size window does.
     var maximumSize = CGSize(width: CGFloat.infinity, height: .infinity)
 
     private(set) var snapshotReadCount = 0

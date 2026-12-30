@@ -1,9 +1,8 @@
 import AppKit
 
-// Opens a sheet on the window an application has in front. An application showing a sheet
-// reports the sheet as its focused window, and the sheet is not in its window list. Page
-// Setup is a flat item of the File menu of every document application, and nothing it
-// changes is saved unless its OK button is pressed.
+// An application showing a sheet reports the sheet as its focused window, and the sheet is not
+// in its window list. Page Setup is in the File menu of every document application, and
+// nothing it changes is saved unless its OK button is pressed.
 func showPageSetupSheet(ofApplication bundleId: String, named name: String) -> AXUIElement {
     guard let application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else {
         fail("\(name) is not running, it cannot show a sheet")
@@ -27,8 +26,7 @@ func showPageSetupSheet(ofApplication bundleId: String, named name: String) -> A
     return sheet
 }
 
-// Pressed rather than Escape posted: the run's own key events go to whichever application
-// is frontmost.
+// Pressed rather than Escape posted: a key event goes to whichever application is frontmost.
 func dismissSheet(_ sheet: AXUIElement, ofApplication bundleId: String, named name: String) {
     guard let cancel = descendant(of: sheet, titled: "Cancel") else { fail("\(name)'s sheet offers no Cancel button") }
     guard let application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else {

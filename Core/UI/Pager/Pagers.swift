@@ -1,6 +1,5 @@
 import AppKit
 
-/// The Pager of each display, and the sources that make them check whether a window covers their tab.
 final class Pagers {
     private let windowFrames: () -> [CGWindowID: CGRect]
     private let schedule: (TimeInterval, @escaping () -> Void) -> Void
@@ -62,7 +61,6 @@ final class Pagers {
         pager.dismiss { _ = pager }
     }
 
-    /// `done` runs once, after every Pager has slid out.
     func dismiss(then done: @escaping () -> Void) {
         var sliding = pagers.count
         guard sliding > 0 else { return done() }

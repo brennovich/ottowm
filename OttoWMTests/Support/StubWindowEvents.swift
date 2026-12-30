@@ -1,8 +1,5 @@
 import AppKit
 
-/// Answers like `AXWindowEvents`: `start` returns nil for an application already watched or
-/// one without a notification channel, `discover` and `inventory` return nil for an
-/// application not watched, and `stop` forgets it.
 final class StubWindowEvents: WindowEvents {
     enum Call: Equatable {
         case start(pid_t)
@@ -16,8 +13,7 @@ final class StubWindowEvents: WindowEvents {
     var failingNotificationPids: Set<pid_t> = []
     var onStart: (() -> Void)?
 
-    // The start scan runs the applications on several threads at once, so what it
-    // records is read and written from all of them.
+    // Scans run the applications on several threads.
     private let lock = NSLock()
     private var watched: Set<pid_t> = []
     private var recordedCalls: [Call] = []

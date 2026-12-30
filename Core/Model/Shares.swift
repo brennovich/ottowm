@@ -1,6 +1,5 @@
 import CoreGraphics
 
-/// Lengths in proportion to weights.
 struct Shares {
     let weights: [CGFloat]
 

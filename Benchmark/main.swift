@@ -1,18 +1,15 @@
 import CoreGraphics
 import Foundation
 
-// Measures what a hotkey costs the user: the wall time from posting it to seeing the
-// window where the action promised to put it. Same harness the acceptance run drives,
-// same installed bundle, so a number here is a number about the shipped app.
+// Measures the time from posting a hotkey to reading the window at its expected frame.
 
-// A hotkey lands in single digit milliseconds, so a 1ms sleep between reads measured it
-// with a ruler a third as long as the thing. This one reads the desk about every 0.13ms,
-// while still yielding the core: spinning on it instead would starve the very application
-// main threads that answer the reads.
+// A hotkey takes single digit milliseconds, so a 1ms sleep is too coarse. 100us reads the desk
+// about every 0.13ms. Without a sleep the loop starves the application main threads that reply to
+// the reads.
 let samplingInterval: useconds_t = 100
 
-// What it takes to believe the previous operation is over: every window reading the same
-// frame for a stretch. Coarse on purpose, nothing in this wait is being timed.
+// The previous operation is over once every window reads the same frame this many times. The wait
+// is not timed.
 let settleInterval: useconds_t = 5000
 let settleQuietReads = 10
 let settleTimeout: TimeInterval = 2
@@ -98,7 +95,7 @@ func write(_ data: Data, to path: String) {
     guard (try? data.write(to: url)) != nil else { fail("cannot write \(path)") }
 }
 
-// The GitHub step summary is a file every step adds to, never one a step owns.
+// The GitHub step summary file is shared by every step.
 func append(_ text: String, to path: String) {
     guard FileManager.default.fileExists(atPath: path),
           let handle = FileHandle(forWritingAtPath: path)
@@ -110,14 +107,9 @@ func append(_ text: String, to path: String) {
 }
 
 let options = parseOptions()
-// Arranged in the four quarters of the screen, because a focus move is only measurable
-// against a desk whose geometry the run knows: it has to name the window the move should
-// land on.
+// Arranged, because a focus move is measured against the window it is expected to land on.
 let session = Session.start(instances: options.instances, arranged: true)
 
-// Waits out whatever the previous operation is still doing, so the hotkey below is timed
-// against a desk at rest rather than one still moving. A fixed sleep was a guess at how
-// long that takes: longer than needed on a good day, and no guarantee on a bad one.
 func settleDesk() {
     var previous: [CGRect?] = []
     var quiet = 0
@@ -135,14 +127,8 @@ func settleDesk() {
     report("the desk would not go quiet within \(Int(settleTimeout))s, measuring anyway")
 }
 
-// Returns the milliseconds between the hotkey going out and the first read of the desk
-// that shows it settled, along with how closely the desk was read while waiting. Each
-// operation keeps its own sampling: they do not poll the same number of windows, so one
-// blended figure would flatter the expensive one and libel the cheap one.
-//
-// Returns nothing when the desk never got there. A run that aborted on it would throw
-// away every sample it had already taken over one window that would not move, where a
-// benchmark can say so and go on with the samples it does get.
+// Each operation keeps its own sampling, since they do not poll the same number of windows.
+// - Returns: `nil` when the desk never settled, so one failed sample does not end the run.
 func measure(_ description: String, _ trigger: () -> Void, until settled: () -> Bool) -> Observation? {
     settleDesk()
 
@@ -178,8 +164,6 @@ func movedAway() -> Bool {
     session.isParked(session.movable)
 }
 
-// The switch is done when the workspace being entered is on screen and the one being left
-// is parked, whichever of the two the desktop finishes last.
 func swapped() -> Bool {
     session.movable.isWhereItWas && session.others.allSatisfy(session.isParked)
 }
@@ -188,7 +172,6 @@ func deskIsBack() -> Bool {
     session.subjects.allSatisfy { $0.isWhereItWas }
 }
 
-// Workspace 1 is on screen and workspace 2, the moved window, is parked.
 func swappedBack() -> Bool {
     session.isParked(session.movable) && session.others.allSatisfy { $0.isWhereItWas }
 }
@@ -199,8 +182,8 @@ var focusMove = Latency("focus-direction")
 var activation = Latency("activate-parked-application")
 let terminal = session.subject(named: "Terminal")
 
-// Two desk instances put two Safari windows in the same quarter, and a focus move north
-// lands on whichever of them the rule picks, which the run cannot predict.
+// Two desk instances put two Safari windows in the same quarter, and which one a focus move north
+// lands on is not known here.
 let measuresFocus = options.instances == 1
 
 report("measuring \(options.iterations) iterations after \(options.warmup) warmup ones, "
@@ -219,17 +202,14 @@ for iteration in 1...(options.warmup + options.iterations) {
         "the desk swapped back", { terminal.activateApplication() }, until: swappedBack
     )
 
-    // Workspace 1 gets its desk back, untimed: the return leg starts from a different
-    // state than the ones above and its numbers would only blur theirs.
+    // Not recorded: the way back starts from another state than the operations above.
     _ = measure("the desk swapped", { switchToWorkspace(2) }, until: swapped)
     session.movable.focus()
     _ = measure("the moved window parked", { moveWindowToWorkspace(1) }, until: movedAway)
     _ = measure("the desk came back", { switchToWorkspace(1) }, until: deskIsBack)
 
-    // Measured last, on the whole desk the return leg just restored. The focus is put back
-    // on the movable window first rather than assumed to be there: a switch moves it to an
-    // arbitrary window, and the move north lands on Safari only from the bottom right
-    // quarter.
+    // A switch can leave the focus on any window, and the move north lands on Safari only from the
+    // movable one.
     var focused: Observation?
     if measuresFocus {
         session.movable.focus()
@@ -252,8 +232,7 @@ for iteration in 1...(options.warmup + options.iterations) {
 
 session.finish()
 
-// Dropping a sample keeps the run going, dropping every one of them leaves a record of
-// zeros that would read as a pass.
+// An operation with no sample would be reported as zeros.
 let latencies = measuresFocus ? [move, switchTo, activation, focusMove] : [move, switchTo, activation]
 let unmeasured = latencies.filter { $0.samples.isEmpty }.map { $0.operation }
 guard unmeasured.isEmpty else {

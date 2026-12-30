@@ -1,6 +1,5 @@
 import CoreGraphics
 
-/// The slots a layout gives the windows of a workspace.
 protocol Arrangement: Codable, Equatable {
     static var layout: Layout { get }
     /// Whether a window on screen that the arrangement does not hold breaks it.

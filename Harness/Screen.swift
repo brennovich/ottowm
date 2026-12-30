@@ -1,21 +1,18 @@
 import AppKit
 
-// Core/Model/WorkArea.swift insets the visible frame by this much before filling
-// it, and leaves the same gap between the two halves of an axis.
+// The default `spacing` of Core/Input/Config.swift, which Core/Model/WorkArea.swift insets the
+// visible frame by and leaves between two halves.
 let fillInset: CGFloat = 15
 
-// Terminal fits its window to whole rows, 17pt at the default font, so a window handed a
-// filled frame settles a row short of it. Core/Model/TabGroups.swift and
-// WorkArea.filledTolerance allow the same 30.
+// Terminal rounds its window to whole rows, 17pt at the default font. `WorkArea.filledTolerance`
+// allows the same 30.
 let refitTolerance: CGFloat = 30
 
-// The frames below are worked out here rather than read from the app: the harness drives
-// the shipped bundle without importing its code, so a change to Core/Model/Half.swift that
-// is not mirrored here fails the run.
+// The frames below are computed here because the harness does not import the app's code. A change
+// to Core/Model/Half.swift that is not mirrored here fails the run.
 
-// What Core/Model/Display.swift calls the visible frame, the display without the menu bar
-// and the Dock, in the top left coordinates every frame read through the accessibility API
-// is in. AppKit measures from the bottom left of the primary display, the one OttoWM parks on.
+// The display without the menu bar and the Dock, in top left coordinates. AppKit measures from
+// the bottom left of the primary display.
 func visibleFrame() -> CGRect {
     let screen = NSScreen.screens[0]
     let primaryHeight = screen.frame.height
@@ -29,13 +26,10 @@ func visibleFrame() -> CGRect {
     )
 }
 
-// Where maximize takes a window.
 func maximizedFrame() -> CGRect {
     visibleFrame().insetBy(dx: fillInset, dy: fillInset)
 }
 
-// Where `tile <direction>` takes a window. The two halves of an axis leave the gap between
-// them, so two windows, one in each half, cover exactly the maximized frame.
 func tiledFrame(_ direction: Direction) -> CGRect {
     let bounds = maximizedFrame()
     let isVertical = direction == .north || direction == .south
@@ -50,7 +44,6 @@ func tiledFrame(_ direction: Direction) -> CGRect {
     )
 }
 
-// Where center-window takes a window, which keeps the size it already has.
 func centeredFrame(_ size: CGSize) -> CGRect {
     let bounds = visibleFrame()
 

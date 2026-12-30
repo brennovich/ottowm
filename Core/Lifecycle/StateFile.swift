@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// The file that holds the state of each display. It is read at launch.
 /// A state saved in another login session is ignored: its window ids name other windows.
 struct StateFile {
     private struct Content: Codable {

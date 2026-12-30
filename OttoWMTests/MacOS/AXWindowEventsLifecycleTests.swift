@@ -84,9 +84,6 @@ final class AXWindowEventsLifecycleTests: AXWindowEventsTestCase {
         XCTAssertNil(windowEvents.discover(app))
     }
 
-    // A window reads as invalid while its application is still coming back from sleep,
-    // and the sweep runs the moment the screen unlocks. One failed pass is a bad moment,
-    // not a dead window.
     func testSweepDeadWindowsForgetsAndReportsTheWindowsThatFailTwoPasses() {
         let alive = harness.addWindow(pid: 901, id: 100)
         let dead = harness.addWindow(pid: 901, id: 200)
@@ -133,9 +130,6 @@ final class AXWindowEventsLifecycleTests: AXWindowEventsTestCase {
         XCTAssertNotNil(applications.findWindow(by: 100))
     }
 
-    // An inventory returns every window the application holds, the ones already attached
-    // included: a window attached while the screen was locked reached no workspace, and
-    // reporting only what is new would leave it out.
     func testInventoryReportsEveryWindowOfTheApplication() {
         harness.addWindow(pid: 901, id: 100)
         start(app)

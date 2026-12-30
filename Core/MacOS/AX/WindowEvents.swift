@@ -10,8 +10,6 @@ struct ScanAttempt {
     var all: [WindowSnapshot] { windows + (focused.map { [$0] } ?? []) }
 }
 
-/// The window events of the watched applications, and the scans that start, refresh and stop
-/// watching one.
 protocol WindowEvents: AnyObject {
     func startWatching(_ handler: @escaping (WindowEvent) -> Void)
     func start(_ app: NSRunningApplication) -> ScanAttempt?

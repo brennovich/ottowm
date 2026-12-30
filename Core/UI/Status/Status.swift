@@ -1,6 +1,5 @@
 import AppKit
 
-/// The About window: reads the report when shown and again when the app is activated, and runs its buttons.
 final class Status {
     private let sources: StatusSources
     private let panel: any StatusPanel

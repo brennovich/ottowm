@@ -10,7 +10,6 @@ final class Bindings {
     private var handler: (Config) -> Void = { _ in }
 
     private(set) var isRunning = false
-    /// The error of the last reload, nil once a reload succeeded.
     private(set) var lastError: ConfigError?
 
     init(
@@ -39,8 +38,6 @@ final class Bindings {
         isRunning = false
     }
 
-    /// - Returns: the error that left the bindings in place, or `nil` once the tap is over
-    ///   the config just read.
     func reload() -> ConfigError? {
         switch load() {
         case let .success(config):

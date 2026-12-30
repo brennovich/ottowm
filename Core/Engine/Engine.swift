@@ -188,19 +188,16 @@ final class Engine {
         desktop.change(to: display)
     }
 
-    /// Lets a window that moved to another display go, for that display's engine to assign.
     func release(_ windowId: CGWindowID) {
         placement.release(windowId)
     }
 
-    /// - Returns: whether a workspace holds the window.
     func assign(_ win: WindowSnapshot) -> Bool {
         placement.assign(win, to: workspaces.current).workspace != nil
     }
 
     var savedState: SavedState { placement.savedState }
 
-    /// Takes the workspaces, parked windows and original frames of the engine of a removed display.
     func absorb(_ state: SavedState) {
         windowSystem.duringOperation("absorb-display") { placement.absorb(state) }
     }

@@ -1,6 +1,5 @@
 import AppKit
 
-/// Drives the view the way `OverlayPanel` does, without putting it on screen.
 final class StubPanel: Panel {
     let windowNumber = 1
 

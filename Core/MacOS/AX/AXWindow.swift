@@ -2,8 +2,6 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 
-/// A window of a running application, driven through the Accessibility API.
-///
 /// Holds the element and its application because the API is split between them:
 /// attributes, actions and the window id come from the element, activation and
 /// `AXEnhancedUserInterface` only from the application.
