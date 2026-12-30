@@ -34,40 +34,40 @@ struct Tall: Arrangement {
         self.init(windowIds: [focused] + stack)
     }
 
-    func slots(within bounds: CGRect, gap: CGFloat) -> [CGRect] {
-        guard !stackShares.isEmpty else { return [bounds] }
+    func slots(in area: LayoutArea) -> [CGRect] {
+        guard !stackShares.isEmpty else { return [area.bounds] }
 
-        let mainWidth = (bounds.width - gap) * ratio
-        let stackX = bounds.minX + mainWidth + gap
-        let stackWidth = bounds.maxX - stackX
-        let stackHeight = stackHeight(within: bounds, gap: gap)
+        let mainWidth = (area.bounds.width - area.gap) * ratio
+        let stackX = area.bounds.minX + mainWidth + area.gap
+        let stackWidth = area.bounds.maxX - stackX
+        let stackHeight = stackHeight(in: area)
 
-        var y = bounds.minY
+        var y = area.bounds.minY
         let stack = stackShares.map { share in
             let slot = CGRect(x: stackX, y: y, width: stackWidth, height: stackHeight * share)
-            y = slot.maxY + gap
+            y = slot.maxY + area.gap
             return slot
         }
 
-        return [CGRect(x: bounds.minX, y: bounds.minY, width: mainWidth, height: bounds.height)] + stack
+        return [CGRect(x: area.bounds.minX, y: area.bounds.minY, width: mainWidth, height: area.bounds.height)] + stack
     }
 
     /// Moves the edge the window shares with its neighbour: the main and stack columns for a
     /// width change, the next stack window below for a height change, or above for the bottom one.
     /// - Returns: `nil` when the window has no such neighbour.
-    func resizing(_ windowId: CGWindowID, _ resize: Resize, within bounds: CGRect, gap: CGFloat) -> Tall? {
+    func resizing(_ windowId: CGWindowID, _ resize: Resize, in area: LayoutArea) -> Tall? {
         guard let index = windowIds.firstIndex(of: windowId), !stackShares.isEmpty else { return nil }
         let grown = resize.change == .wider || resize.change == .taller ? resize.points : -resize.points
 
         var resized = self
         switch resize.change {
         case .wider, .narrower:
-            resized.ratio += (index == 0 ? grown : -grown) / (bounds.width - gap)
+            resized.ratio += (index == 0 ? grown : -grown) / (area.bounds.width - area.gap)
         case .taller, .shorter:
             guard index > 0, stackShares.count > 1 else { return nil }
             let own = index - 1
             let neighbour = own + 1 < stackShares.count ? own + 1 : own - 1
-            let moved = grown / stackHeight(within: bounds, gap: gap)
+            let moved = grown / stackHeight(in: area)
             resized.stackShares[own] += moved
             resized.stackShares[neighbour] -= moved
         }
@@ -76,7 +76,7 @@ struct Tall: Arrangement {
 
     /// Moves the edges so each window gets at least its minimum size: a window held at its
     /// minimum height gives the rest of the column to the others, by their shares. A window
-    /// with no known minimum keeps at least `floor`.
+    /// with no known minimum keeps at least the floor of `area`.
     /// A fixed-size window is left out of the stack, which starts over at the default ratio and
     /// even shares. A fixed-size main window does not fit.
     /// A tall that fits is returned as it is: recomputing its edges can move them by a rounding error.
@@ -84,27 +84,25 @@ struct Tall: Arrangement {
     func fitted(
         to minimums: [CGWindowID: CGSize],
         fixedSizes: [CGWindowID: CGSize] = [:],
-        within bounds: CGRect,
-        gap: CGFloat,
-        floor: CGFloat
+        in area: LayoutArea
     ) -> Tall? {
         if let main = windowIds.first, fixedSizes[main] != nil { return nil }
 
         let resizable = windowIds.filter { fixedSizes[$0] == nil }
         guard resizable.count == windowIds.count else {
-            return Tall(windowIds: resizable).fitted(to: minimums, within: bounds, gap: gap, floor: floor)
+            return Tall(windowIds: resizable).fitted(to: minimums, in: area)
         }
-        guard !stackShares.isEmpty, !fits(minimums, within: bounds, gap: gap, floor: floor) else { return self }
+        guard !stackShares.isEmpty, !fits(minimums, in: area) else { return self }
         let stack = Array(windowIds.dropFirst())
 
-        let width = bounds.width - gap
-        let mainMinimum = minimum(of: windowIds[0], minimums, floor: floor)
-        let stackMinimum = stack.map { minimum(of: $0, minimums, floor: floor).width }.max() ?? floor
-        guard mainMinimum.width + stackMinimum <= width, mainMinimum.height <= bounds.height else { return nil }
+        let width = area.bounds.width - area.gap
+        let mainMinimum = area.minimum(known: minimums[windowIds[0]])
+        let stackMinimum = stack.map { area.minimum(known: minimums[$0]).width }.max() ?? area.floor
+        guard mainMinimum.width + stackMinimum <= width, mainMinimum.height <= area.bounds.height else { return nil }
         let mainWidth = min(max(width * ratio, mainMinimum.width), width - stackMinimum)
 
-        let height = stackHeight(within: bounds, gap: gap)
-        let floors = stack.map { minimum(of: $0, minimums, floor: floor).height }
+        let height = stackHeight(in: area)
+        let floors = stack.map { area.minimum(known: minimums[$0]).height }
         guard let heights = Shares(weights: stackShares).split(height, floors: floors) else { return nil }
 
         var fitted = self
@@ -113,19 +111,19 @@ struct Tall: Arrangement {
         return fitted
     }
 
-    /// Whether each slot holds the minimum size of its window, and at least `floor` on each side.
-    func fits(_ minimums: [CGWindowID: CGSize], within bounds: CGRect, gap: CGFloat, floor: CGFloat) -> Bool {
-        zip(windowIds, slots(within: bounds, gap: gap)).allSatisfy { windowId, slot in
-            let minimum = minimum(of: windowId, minimums, floor: floor)
+    /// Whether each slot holds the minimum size of its window, and at least the floor of `area` on each side.
+    func fits(_ minimums: [CGWindowID: CGSize], in area: LayoutArea) -> Bool {
+        zip(windowIds, slots(in: area)).allSatisfy { windowId, slot in
+            let minimum = area.minimum(known: minimums[windowId])
             return slot.width >= minimum.width && slot.height >= minimum.height
         }
     }
 
     /// Trades slots with the window `direction` leads to. The main window only goes east, to
     /// the slot it came from when it was swapped in.
-    func swapping(_ windowId: CGWindowID, _ direction: Direction, within bounds: CGRect, gap: CGFloat) -> Tall? {
+    func swapping(_ windowId: CGWindowID, _ direction: Direction, in area: LayoutArea) -> Tall? {
         guard let index = windowIds.firstIndex(of: windowId), index > 0 || direction == .east,
-              let target = (index == 0 ? mainCameFrom : nil) ?? nearest(to: index, direction, within: bounds, gap: gap)
+              let target = (index == 0 ? mainCameFrom : nil) ?? nearest(to: index, direction, in: area)
         else { return nil }
 
         var swapped = self
@@ -135,17 +133,12 @@ struct Tall: Arrangement {
     }
 
     /// The height of the stack column left after the gaps between its windows.
-    private func stackHeight(within bounds: CGRect, gap: CGFloat) -> CGFloat {
-        bounds.height - gap * CGFloat(stackShares.count - 1)
+    private func stackHeight(in area: LayoutArea) -> CGFloat {
+        area.bounds.height - area.gap * CGFloat(stackShares.count - 1)
     }
 
-    private func minimum(of windowId: CGWindowID, _ minimums: [CGWindowID: CGSize], floor: CGFloat) -> CGSize {
-        let known = minimums[windowId] ?? .zero
-        return CGSize(width: max(known.width, floor), height: max(known.height, floor))
-    }
-
-    private func nearest(to index: Int, _ direction: Direction, within bounds: CGRect, gap: CGFloat) -> Int? {
-        let slots = slots(within: bounds, gap: gap)
+    private func nearest(to index: Int, _ direction: Direction, in area: LayoutArea) -> Int? {
+        let slots = slots(in: area)
         let others = Dictionary(uniqueKeysWithValues: slots.indices.filter { $0 != index }.map { (CGWindowID($0), slots[$0]) })
         return Neighbors(around: slots[index], among: others).nearest(to: direction).map(Int.init)
     }

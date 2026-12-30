@@ -14,19 +14,17 @@ final class ArrangedWindowsTests: EngineTestCase {
     )
 
     private func slots(of windowIds: [CGWindowID]) -> [CGRect] {
-        Tall(windowIds: windowIds).slots(within: desktop.workArea.filled, gap: desktop.workArea.spacing)
+        Tall(windowIds: windowIds).slots(in: desktop.workArea.layoutArea)
     }
 
     private func ocd(_ frames: [CGWindowID: CGRect], fixedSizes: [CGWindowID: CGSize] = [:]) -> Ocd? {
-        let workArea = desktop.workArea
-        return Ocd(around: 0, frames: frames)
-            .fitted(to: [:], fixedSizes: fixedSizes, within: workArea.filled, gap: workArea.spacing, floor: workArea.spacing * 4)
+        Ocd(around: 0, frames: frames)
+            .fitted(to: [:], fixedSizes: fixedSizes, in: desktop.workArea.layoutArea)
     }
 
     private func slots(of ocd: Ocd?) -> [CGWindowID: CGRect] {
         guard let ocd else { return [:] }
-        let workArea = desktop.workArea
-        return Dictionary(uniqueKeysWithValues: zip(ocd.windowIds, ocd.slots(within: workArea.filled, gap: workArea.spacing)))
+        return Dictionary(uniqueKeysWithValues: zip(ocd.windowIds, ocd.slots(in: desktop.workArea.layoutArea)))
     }
 
     private func arrangeCalls(_ windowIds: [CGWindowID], _ slots: [CGRect]) -> [FrameRequest] {
@@ -169,9 +167,9 @@ final class ArrangedWindowsTests: EngineTestCase {
         let (main, _, _) = arrangeThree()
         let workArea = desktop.workArea
         let resized = Tall(windowIds: [200, 300, 100])
-            .resizing(main.id, Resize(change: .wider, points: workArea.spacing), within: workArea.filled, gap: workArea.spacing)
+            .resizing(main.id, Resize(change: .wider, points: workArea.spacing), in: workArea.layoutArea)
 
-        let slots = resized?.slots(within: workArea.filled, gap: workArea.spacing) ?? []
+        let slots = resized?.slots(in: workArea.layoutArea) ?? []
 
         XCTAssertTrue(arranged.resize(main.snapshot(), .wider))
 
@@ -219,11 +217,11 @@ final class ArrangedWindowsTests: EngineTestCase {
         lower.minimumSize = CGSize(width: 0, height: 600)
         let workArea = desktop.workArea
         let fitted = Tall(windowIds: [200, 300, 100])
-            .fitted(to: [100: CGSize(width: 0, height: 600)], within: workArea.filled, gap: workArea.spacing, floor: 0)
+            .fitted(to: [100: CGSize(width: 0, height: 600)], in: LayoutArea(bounds: workArea.filled, gap: workArea.spacing, floor: 0))
 
         arranged.arrange(.tall, around: main.snapshot())
 
-        let slots = fitted?.slots(within: workArea.filled, gap: workArea.spacing)
+        let slots = fitted?.slots(in: workArea.layoutArea)
         XCTAssertEqual([main.frame, upper.frame, lower.frame], slots)
         XCTAssertEqual(workspaces.arranged(in: 1) as? Tall, fitted)
     }

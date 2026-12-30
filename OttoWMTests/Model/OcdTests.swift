@@ -11,9 +11,9 @@ final class OcdTests: XCTestCase {
         within bounds: CGRect? = nil,
         floor: CGFloat = 20
     ) -> [CGWindowID: CGRect]? {
-        let bounds = bounds ?? screen
-        let ocd = Ocd(around: 1, frames: frames).fitted(to: minimums, fixedSizes: fixedSizes, within: bounds, gap: 20, floor: floor)
-        return ocd.map { Dictionary(uniqueKeysWithValues: zip($0.windowIds, $0.slots(within: bounds, gap: 20))) }
+        let area = LayoutArea(bounds: bounds ?? screen, gap: 20, floor: floor)
+        let ocd = Ocd(around: 1, frames: frames).fitted(to: minimums, fixedSizes: fixedSizes, in: area)
+        return ocd.map { Dictionary(uniqueKeysWithValues: zip($0.windowIds, $0.slots(in: area))) }
     }
 
     func testANewWindowBreaksAnOcd() {

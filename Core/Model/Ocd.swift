@@ -22,7 +22,7 @@ struct Ocd: Arrangement {
         slots = sources
     }
 
-    func slots(within _: CGRect, gap _: CGFloat) -> [CGRect] {
+    func slots(in _: LayoutArea) -> [CGRect] {
         slots
     }
 
@@ -32,27 +32,24 @@ struct Ocd: Arrangement {
     func fitted(
         to minimums: [CGWindowID: CGSize],
         fixedSizes: [CGWindowID: CGSize],
-        within bounds: CGRect,
-        gap: CGFloat,
-        floor: CGFloat
+        in area: LayoutArea
     ) -> Ocd? {
         let minimum = windowIds.map { windowId in
-            if let fixed = fixedSizes[windowId] { return fixed }
-            let known = minimums[windowId] ?? .zero
-            return CGSize(width: max(known.width, floor), height: max(known.height, floor))
+            fixedSizes[windowId] ?? area.minimum(known: minimums[windowId])
         }
+        let bounds = area.bounds
         let natural = zip(sources, minimum).map { source, minimum in
             CGSize(width: max(source.width, minimum.width), height: max(source.height, minimum.height))
         }
 
         let block = Part.cutting(Array(sources.indices), sources, preferring: bounds.width >= bounds.height ? .x : .y)
-        let smallest = block.size(minimum, gap: gap)
+        let smallest = block.size(minimum, gap: area.gap)
         guard smallest.width <= bounds.width, smallest.height <= bounds.height else { return nil }
 
-        let largest = block.size(natural, gap: gap)
+        let largest = block.size(natural, gap: area.gap)
         let size = CGSize(width: min(largest.width, bounds.width), height: min(largest.height, bounds.height))
         let rect = CGRect(origin: CGPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2), size: size)
-        guard let cells = block.cells(in: rect, natural: natural, minimum: minimum, gap: gap) else { return nil }
+        guard let cells = block.cells(in: rect, natural: natural, minimum: minimum, gap: area.gap) else { return nil }
 
         var fitted = self
         fitted.slots = zip(windowIds, cells.sorted { $0.key < $1.key }.map(\.value)).map { windowId, cell in

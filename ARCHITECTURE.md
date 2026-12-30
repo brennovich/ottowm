@@ -219,6 +219,7 @@ Small helpers are left out.
 | `Arrangement`                 | Model     | The slots a layout gives the windows of a workspace, fitted to their minimum and fixed sizes.                                  |
 | `Tall`                        | Model     | A main window beside a stack column: the slots, how a resize or a swap changes them, and how they fit minimum sizes.           |
 | `Ocd`                         | Model     | The windows lined up where they stand: their frames cut into parts side by side, centered, shrunk to fit the screen.           |
+| `LayoutArea`                  | Model     | The bounds, gap and smallest slot side an arrangement is fitted to.                                                            |
 | `WorkArea`                    | Model     | Where a frame change sends a window on a display, and the outcome to record.                                                   |
 | `FrameChange`                 | Model     | What a frame is asked to become: move, resize, center, maximize, tile, arrange, restore, park or unpark.                       |
 | `HiddenEdge`                  | Model     | Where a parked window sits on a display, and whether a frame sits there.                                                       |

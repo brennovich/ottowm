@@ -10,18 +10,16 @@ protocol Arrangement: Codable, Equatable {
     /// - Parameter frames: the windows to arrange, `focused` included.
     init(around focused: CGWindowID, frames: [CGWindowID: CGRect])
 
-    func slots(within bounds: CGRect, gap: CGFloat) -> [CGRect]
+    func slots(in area: LayoutArea) -> [CGRect]
 
-    /// Gives each window at least its minimum size, and at least `floor` on each side when no
-    /// minimum is known.
+    /// Gives each window at least its minimum size, and at least the floor of `area` on each side
+    /// when no minimum is known.
     /// - Parameter fixedSizes: the size each fixed-size window keeps whatever slot it is given.
     /// - Returns: `nil` when the windows do not fit.
     func fitted(
         to minimums: [CGWindowID: CGSize],
         fixedSizes: [CGWindowID: CGSize],
-        within bounds: CGRect,
-        gap: CGFloat,
-        floor: CGFloat
+        in area: LayoutArea
     ) -> Self?
 }
 

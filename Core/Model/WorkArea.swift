@@ -14,6 +14,10 @@ struct WorkArea {
         display.visibleFrame.insetBy(dx: spacing, dy: spacing)
     }
 
+    var layoutArea: LayoutArea {
+        LayoutArea(bounds: filled, gap: spacing, floor: spacing * 4)
+    }
+
     func frame(_ request: FrameRequest, from current: CGRect) -> (frame: CGRect, outcome: FrameOutcome) {
         let windowId = request.windowId
 

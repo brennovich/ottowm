@@ -3,7 +3,7 @@ import XCTest
 
 final class EngineArrangeTests: EngineTestCase {
     private var slots: [CGRect] {
-        Tall(windowIds: [100, 200]).slots(within: desktop.workArea.filled, gap: desktop.workArea.spacing)
+        Tall(windowIds: [100, 200]).slots(in: desktop.workArea.layoutArea)
     }
 
     private func arrangeTwo() -> (main: StubWindow, stack: StubWindow) {

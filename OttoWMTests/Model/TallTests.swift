@@ -3,6 +3,7 @@ import XCTest
 
 final class TallTests: XCTestCase {
     private let bounds = CGRect(x: 10, y: 20, width: 400, height: 300)
+    private lazy var area = LayoutArea(bounds: bounds, gap: 20, floor: 20)
 
     func testANewWindowLeavesATallIntact() {
         XCTAssertFalse(Tall.coversEveryWindow)
@@ -28,7 +29,7 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, tall, expected) in cases {
-            XCTAssertEqual(tall.slots(within: bounds, gap: 20), expected, name)
+            XCTAssertEqual(tall.slots(in: area), expected, name)
         }
     }
 
@@ -56,7 +57,7 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, windowId, resize, expected) in cases {
-            XCTAssertEqual(tall.resizing(windowId, resize, within: bounds, gap: 20), expected, name)
+            XCTAssertEqual(tall.resizing(windowId, resize, in: area), expected, name)
         }
     }
 
@@ -69,7 +70,7 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, tall, windowId, change) in cases {
-            XCTAssertNil(tall.resizing(windowId, Resize(change: change, points: 1), within: bounds, gap: 20), name)
+            XCTAssertNil(tall.resizing(windowId, Resize(change: change, points: 1), in: area), name)
         }
     }
 
@@ -86,15 +87,15 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, windowId, direction, expected) in cases {
-            XCTAssertEqual(tall.swapping(windowId, direction, within: bounds, gap: 20)?.windowIds, expected, name)
+            XCTAssertEqual(tall.swapping(windowId, direction, in: area)?.windowIds, expected, name)
         }
     }
 
     func testMainGoingBackToTheStackTakesTheSlotItsWindowCameFrom() {
         let tall = Tall(windowIds: [1, 2, 3, 4], ratio: 0.5)
 
-        let promoted = tall.swapping(4, .west, within: bounds, gap: 20)
-        let demoted = promoted?.swapping(4, .east, within: bounds, gap: 20)
+        let promoted = tall.swapping(4, .west, in: area)
+        let demoted = promoted?.swapping(4, .east, in: area)
 
         XCTAssertEqual(demoted?.windowIds, [1, 2, 3, 4])
     }
@@ -102,7 +103,7 @@ final class TallTests: XCTestCase {
     func testSwapKeepsTheShares() {
         let tall = Tall(windowIds: [1, 2, 3], ratio: 0.5, stackShares: [0.25, 0.75])
 
-        XCTAssertEqual(tall.swapping(2, .south, within: bounds, gap: 20)?.stackShares, [0.25, 0.75])
+        XCTAssertEqual(tall.swapping(2, .south, in: area)?.stackShares, [0.25, 0.75])
     }
 
     func testFittingGivesEachWindowItsMinimumAndTheOthersTheRest() {
@@ -121,7 +122,7 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, tall, minimums, expected) in cases {
-            XCTAssertEqual(tall.fitted(to: minimums, within: bounds, gap: 20, floor: 20), expected, name)
+            XCTAssertEqual(tall.fitted(to: minimums, in: area), expected, name)
         }
     }
 
@@ -135,7 +136,7 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, fixedSizes, expected) in cases {
-            XCTAssertEqual(tall.fitted(to: [:], fixedSizes: fixedSizes, within: bounds, gap: 20, floor: 20), expected, name)
+            XCTAssertEqual(tall.fitted(to: [:], fixedSizes: fixedSizes, in: area), expected, name)
         }
     }
 
@@ -150,7 +151,7 @@ final class TallTests: XCTestCase {
         ]
 
         for (name, minimums, floor, expected) in cases {
-            XCTAssertEqual(tall.fits(minimums, within: bounds, gap: 20, floor: floor), expected, name)
+            XCTAssertEqual(tall.fits(minimums, in: LayoutArea(bounds: bounds, gap: 20, floor: floor)), expected, name)
         }
     }
 }

@@ -50,16 +50,10 @@ final class ArrangedWindows {
 
         // Each pass that moves a window learns a minimum size or a fixed size, so a pass per
         // window is enough. A window a pass leaves out goes back where it was.
-        let workArea = desktop.workArea
+        let area = desktop.workArea.layoutArea
         var placed: (any Arrangement)?
         for _ in 0 ... arrangement.windowIds.count {
-            guard let fitted = arrangement.fitted(
-                to: minimumSizes,
-                fixedSizes: fixedSizes,
-                within: workArea.filled,
-                gap: workArea.spacing,
-                floor: floor
-            ) else {
+            guard let fitted = arrangement.fitted(to: minimumSizes, fixedSizes: fixedSizes, in: area) else {
                 log.info("arrange dropped: the windows do not fit the screen: \(self.sizes(of: arrangement))")
                 if let placed { restore(placed) }
                 return
@@ -82,17 +76,17 @@ final class ArrangedWindows {
     }
 
     func resize(_ focused: WindowSnapshot, _ change: Resize.Change) -> Bool {
-        changeArrangement(of: focused, "resize \(change.rawValue)") { tall, workArea in
-            let resize = Resize(change: change, points: workArea.spacing)
-            return tall.resizing(focused.id, resize, within: workArea.filled, gap: workArea.spacing)
+        changeArrangement(of: focused, "resize \(change.rawValue)") { tall, area in
+            let resize = Resize(change: change, points: area.gap)
+            return tall.resizing(focused.id, resize, in: area)
         }
     }
 
     /// The column edge moves when the minimum width of a window that changes column needs it.
     func swap(_ focused: WindowSnapshot, _ direction: Direction) -> Bool {
-        changeArrangement(of: focused, "swap \(direction.rawValue)") { tall, workArea in
-            guard let swapped = tall.swapping(focused.id, direction, within: workArea.filled, gap: workArea.spacing) else { return nil }
-            return swapped.fitted(to: minimumSizes, within: workArea.filled, gap: workArea.spacing, floor: floor) ?? swapped
+        changeArrangement(of: focused, "swap \(direction.rawValue)") { tall, area in
+            guard let swapped = tall.swapping(focused.id, direction, in: area) else { return nil }
+            return swapped.fitted(to: minimumSizes, in: area) ?? swapped
         }
     }
 
@@ -146,7 +140,7 @@ final class ArrangedWindows {
     /// new slot: a larger window would cover its neighbour.
     /// - Returns: `false` when the window is not part of an intact tall, which leaves the action
     ///   to the window alone.
-    private func changeArrangement(of focused: WindowSnapshot, _ action: String, _ change: (Tall, WorkArea) -> Tall?) -> Bool {
+    private func changeArrangement(of focused: WindowSnapshot, _ action: String, _ change: (Tall, LayoutArea) -> Tall?) -> Bool {
         guard let arrangement = intact(), arrangement.windowIds.contains(focused.id) else { return false }
         guard let tall = arrangement as? Tall else {
             log.info("\(action) drops the \(type(of: arrangement).layout.rawValue) arrangement of workspace \(self.workspaces.current)")
@@ -154,12 +148,12 @@ final class ArrangedWindows {
             return false
         }
 
-        let workArea = desktop.workArea
-        guard let changed = change(tall, workArea) else {
+        let area = desktop.workArea.layoutArea
+        guard let changed = change(tall, area) else {
             log.info("\(action) dropped: no arranged window that way")
             return true
         }
-        guard changed.fits(minimumSizes, within: workArea.filled, gap: workArea.spacing, floor: floor) else {
+        guard changed.fits(minimumSizes, in: area) else {
             log.info("\(action) dropped: a slot is smaller than the minimum size of its window")
             return true
         }
@@ -260,13 +254,7 @@ final class ArrangedWindows {
         )
     }
 
-    /// The smallest side a slot keeps for a window with no known minimum size.
-    private var floor: CGFloat {
-        desktop.workArea.spacing * 4
-    }
-
     private func slots(of arrangement: any Arrangement) -> [CGRect] {
-        let workArea = desktop.workArea
-        return arrangement.slots(within: workArea.filled, gap: workArea.spacing)
+        arrangement.slots(in: desktop.workArea.layoutArea)
     }
 }
