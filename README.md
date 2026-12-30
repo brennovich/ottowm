@@ -23,7 +23,7 @@ OttoWM is a window manager for macOS under intense development.
 
 Some important foundations:
 - No dependency on third-party libraries or frameworks
-- Relies on macOS public APIs only (up until now)
+- Relies on macOS public APIs, with a handful of private calls where there is no public alternative
 - Backwards compatibility, it works on macOS Big Sur onwards
 
 ## Features
@@ -31,16 +31,16 @@ Some important foundations:
 It brings the workflow of a common Linux window manager to macOS, without fighting with Mission Control:
 
 - Native macOS Spaces keep working, whatever happens there won't affect OttoWM
-- Full screen apps are restored to their respective state when leaving full screen
+- Full screen windows go back to their workspace when leaving full screen
 - Reaching a window through Cmd-Tab, the Dock or Mission Control switches to its workspace
 
 ### Workspaces
 
-Multiple workspaces on a **single native macOS Space** per display: no Space switch animation, no Mission Control. A window that leaves a workspace is parked in a bottom corner of its display, a point of it left on screen, and comes back to the frame it had, with the focus it had.
+Multiple workspaces on a **single native macOS Space** per display: no Space switch animation, no Mission Control. A window that leaves a workspace is parked in the bottom right corner of its display, a point of it left on screen, and comes back to the frame it had, with the focus it had.
 
 ### Pager
 
-OttoWM relies on the same strategy as [AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces), a tiny portion of windows accumulates in a bottom corner, so the Pager covers this spot while offering nice other features. Each display has its own Pager, showing that display's current workspace.
+OttoWM relies on the same strategy as [AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces), a tiny portion of windows accumulates in the bottom right corner, so the Pager covers this spot while offering other nice features. Each display has its own Pager, showing that display's current workspace.
 
 <table>
   <tr>
@@ -112,11 +112,11 @@ killall Dock
 
 ### Display arrangement
 
-With more than one display, each display needs a free bottom corner in System Settings → Displays → Arrange. A parked window hangs off the bottom right corner, to the right of the display and below it. [It works just like AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#proper-monitor-arrangement).
+With more than one display, each display needs its bottom right corner free in System Settings → Displays → Arrange: parked windows hang off it, to the right and below. [It works just like AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#proper-monitor-arrangement).
 
 ## Configuration
 
-You can define your own bindings by creating a `~/.config/ottowm/ottowm`, it's a good idea to start from the default:
+You can define your own bindings by creating a `~/.config/ottowm/ottowm`. Start from the default, with the "Create from defaults" button in the About window or:
 
 ```sh
 mkdir -p ~/.config/ottowm
@@ -136,7 +136,7 @@ lopt-shift-1 = move-window-to-workspace 1
 lopt-h = focus west
 lopt-shift-h = move-window west
 
-# CMD+Ctrl+Option+Shift+Q quits OttoWM
+# hyper is Cmd+Ctrl+Option+Shift
 hyper-5 = switch-to-workspace 5
 ```
 
@@ -187,19 +187,19 @@ hyper-5 = switch-to-workspace 5
     <td>maximize</td>
     <td>Action</td>
     <td>&nbsp;⌥⌃ + M</td>
-    <td>Fill the screen with the focused window (toggable)</td>
+    <td>Fill the screen with the focused window (toggleable)</td>
   </tr>
   <tr>
     <td>tile&nbsp;<code>D</code></td>
     <td>Action</td>
     <td>&nbsp;⌥⌃ + H/J/K/L</td>
-    <td>Tile the focused window to the half of the screen <code>D</code> leads to (toggable)</td>
+    <td>Tile the focused window to the half of the screen <code>D</code> leads to (toggleable)</td>
   </tr>
   <tr>
     <td>arrange&nbsp;<code>L</code></td>
     <td>Action</td>
     <td>&nbsp;⌥⌃ + T</td>
-    <td>Arrange the windows of the workspace once in layout <code>L</code>: <code>tall</code> puts the focused window on main and other on stacks beside it (e.g. like `dwm`), <code>ocd</code> lines the windows up where they stand, centered with the spacing between them</td>
+    <td>Arrange the windows of the workspace once in layout <code>L</code> (toggleable): <code>tall</code> puts the focused window on the left and stacks the others beside it, like <code>dwm</code>; <code>ocd</code> (not bound by default) lines the windows up where they stand, centered with the spacing between them</td>
   </tr>
   <tr>
     <td>quit</td>
@@ -217,13 +217,13 @@ hyper-5 = switch-to-workspace 5
     <td>about</td>
     <td>Action</td>
     <td>⌘⌃⌥⇧ + A</td>
-    <td>Open the About window: version, Accessibility and hotkeys status, the config in use and the macOS settings above (toggable)</td>
+    <td>Open the About window (toggleable)</td>
   </tr>
   <tr>
     <td>pager&nbsp;=&nbsp;<code>off</code></td>
     <td>Setting</td>
     <td><code>on</code></td>
-    <td>Hide the tab in the bottom corner that shows the current workspace and covers the parked windows</td>
+    <td>Hide the Pager</td>
   </tr>
   <tr>
     <td>pager-style&nbsp;=&nbsp;<code>S</code></td>
@@ -239,11 +239,13 @@ hyper-5 = switch-to-workspace 5
   </tr>
 </table>
 
-**Note**: _⌘ Command, ⌃ Control, ⌥ Option, ⇧ Shift. By default only the **left** Option (`lopt`) key triggers the default workspace bindings; the right one is left free for typing special characters™. You can always rebind to use both with `opt` instead._
+**Note**: _⌘ Command, ⌃ Control, ⌥ Option, ⇧ Shift. By default only the **left** Option (`lopt`) key triggers the default bindings; the right one is left free for typing special characters™. You can always rebind to use both with `opt` instead._
 
 ## Debugging
 
-The About window (`hyper-a`, or Option-click on the pager tab) displays the all requirements and status statuses of the system, alongside with config and debug tools.
+The About window (`hyper-a`, or Option-click on the pager tab) shows permissions, hotkeys, displays, the config in use and the macOS settings above, with buttons to fix what is off. Launch at login is there too (macOS 13 onwards).
+
+To follow the logs:
 
 ```sh
 log stream --level debug --predicate 'subsystem == "com.github.brennovich.ottowm"'

@@ -6,7 +6,7 @@ OttoWM is a headless agent that offers several workspaces on the native macOS Sp
 
 | Concept             | Meaning                                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Native Space        | A macOS space. OttoWM uses one per display, the one in front when it starts or when the display is added. A window on another Space is ignored.                               |
+| Native Space        | A macOS space. OttoWM uses one per display, the one in front when it takes its first window there. A window on another Space is ignored.                                      |
 | Desktop             | The native Space OttoWM controls on one display, and the component that moves windows on it.                                                                                  |
 | Workspace           | A numbered set of windows. It exists as soon as an action names it.                                                                                                           |
 | Managed window      | A window that belongs to a workspace.                                                                                                                                         |
@@ -74,7 +74,7 @@ flowchart LR
 
 ```
 Action         = switchToWorkspace(n) | moveWindowToWorkspace(n) | focus(direction) | moveWindow(direction)
-               | resize(change) | centerWindow | maximize | tile(direction)
+               | resize(change) | centerWindow | maximize | tile(direction) | arrange(layout)
 Binding        = action(Action) | quit | restart | about
 WindowEvent    = created(snapshot) | focused(snapshot) | destroyed(id) | minimized(id) | unminimized(snapshot)
                | reframed(id?)
@@ -107,7 +107,7 @@ flowchart LR
     Displays -->|"Action, WindowEvent, change, release, assign, absorb"| Engine
 ```
 
-`AppDelegate` hands `Displays` a closure that builds the `ParkingDesktop`, `Workspaces`, `Engine` and `Pager` of one display, called for each display at launch, the primary first, and for each display added later. It returns the engine with a closure that removes the `Pager`, which `Displays` runs once the display is removed and its engine absorbed. Each engine gets a `WindowSystem` scoped to its display: `focused()`, `shows`, `showsAny` and `frames(of:)` leave out windows whose larger part is on another display, while the reads of one window by id are not scoped. The scoped copies share the caches, so one operation still reads the focused window and the on-screen list once.
+`AppDelegate` hands `Displays` a closure that builds the engine and the `Pager` of one display, called at launch and for each display added later. Each engine gets a `WindowSystem` scoped to its display: the focused window and the on-screen list leave out windows on another display, reads by window id do not. The scoped copies share the caches.
 
 Per display: `Engine` and its parts, `Workspaces`, `ParkedWindows`, `OriginalFrames`, `ParkingDesktop`, `SpaceAnchor`, `Pager`. Shared: `DisplayLayouts`, the `WindowSystem` caches, and everything outside the engine.
 
@@ -187,39 +187,38 @@ flowchart LR
     Pagers -->|"isEnabled, dismiss, check, flag"| Pager
 ```
 
-`Pagers` holds one `Pager` per display and watches the window events, the secure input flag and hidden applications once for all of them. Each check reads the window list once. A `Pager` sits in the bottom right corner of its display, and every screen corner gets a mask. The pager draws with Core Animation: SwiftUI used substantially more CPU on Intel Macs.
+`Pagers` holds one `Pager` per display and watches the window events, the secure input flag and hidden applications once for all of them. A `Pager` sits in the bottom right corner of its display. The screen corners get rounded masks, except the top ones of a notched display, which are already round. The pager draws with Core Animation: SwiftUI used substantially more CPU on Intel Macs.
 
 ### Component index
+
+Small helpers are left out.
 
 | Component                     | Category  | Description                                                                                                                    |
 |-------------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------|
 | `ConfigFile`                  | Input     | Reads the user's config file, or the bundled one.                                                                              |
-| `Config`                      | Input     | The `KeyCombo → Binding` table, indexed by key code, the pager and the spacing.                                                |
+| `Config`                      | Input     | The `KeyCombo → Binding` table, indexed by key code, the pager settings and the spacing.                                       |
 | `Bindings`                    | Input     | The bindings currently up: `start`, `stop`, `reload`.                                                                          |
 | `Hotkeys`                     | Input     | A session `CGEventTap` on keyDown, running on a thread of its own.                                                             |
 | `SecureInput`                 | Input     | The window server flag that withholds keystrokes from every tap: its value and changes.                                        |
 | `Displays`                    | Engine    | One engine per connected display. Routes each binding and window event to one engine, and moves a window that changed display. |
-| `Engine`                      | Engine    | Runs each window event and action as one operation over the six parts below.                                                   |
+| `Engine`                      | Engine    | Runs each window event and action as one operation.                                                                            |
 | `Admission`                   | Engine    | Whether a window can be taken now, may be worth reading again, or never qualifies.                                             |
 | `WindowPlacement`             | Engine    | Keeps a window's workspace membership and its desktop placement in step.                                                       |
 | `WindowEnrollment`            | Engine    | Enrolls a window announced before it was on screen, retrying the read for a moment.                                            |
 | `Navigation`                  | Engine    | Restores the focus after a change, and follows the user to the workspace they focused.                                         |
 | `FullScreenReturns`           | Engine    | Notices a window back from full screen on every event, and polls after a Space change.                                         |
-| `ArrangedWindows`             | Engine    | Arranges a workspace in a layout, learns the sizes windows keep, turns maximize, and resize and move in a tall, into changes.  |
+| `ArrangedWindows`             | Engine    | Arranges a workspace in a layout, learns the sizes windows keep, and handles the frame actions of an arranged window.          |
 | `Desktop`                     | Engine    | The protocol the engine moves, parks and focuses windows on one display through.                                               |
 | `WindowSystem`                | Engine    | The focused window, the on-screen window frames, and the tab count of a window. A scoped copy sees one display.                |
 | `Window`                      | Engine    | The window operations the desktop needs: snapshot, frames, moves, focus, tabs.                                                 |
+| `Screens`                     | Engine    | The connected displays, the active display, and the screen parameters notification. `.system` reads `NSScreen`.                |
 | `Workspaces`                  | Model     | Window → workspace, focus history, current workspace.                                                                          |
 | `Workspace`                   | Model     | The windows of one workspace, the order they were focused in, and its last arrangement.                                        |
 | `TabGroups`                   | Model     | Infers which windows are tabs of one another. Reads tab counts and frames on demand.                                           |
 | `Neighbors`                   | Model     | The windows around one frame, and which of them a focus move lands on.                                                         |
-| `Step`                        | Model     | One move of a window by the spacing, kept within the screen.                                                                   |
-| `Resize`                      | Model     | One resize of a window by the spacing from its top left corner, kept within the screen.                                        |
-| `Half`                        | Model     | One side of a rect, taking half of it, with the gap kept between the two halves.                                               |
 | `Arrangement`                 | Model     | The slots a layout gives the windows of a workspace, fitted to their minimum and fixed sizes.                                  |
 | `Tall`                        | Model     | A main window beside a stack column: the slots, how a resize or a swap changes them, and how they fit minimum sizes.           |
 | `Ocd`                         | Model     | The windows lined up where they stand: their frames cut into parts side by side, centered, shrunk to fit the screen.           |
-| `Shares`                      | Model     | Lengths in proportion to weights, each held at its floor.                                                                      |
 | `WorkArea`                    | Model     | Where a frame change sends a window on a display, and the outcome to record.                                                   |
 | `FrameChange`                 | Model     | What a frame is asked to become: move, resize, center, maximize, tile, arrange, restore, park or unpark.                       |
 | `HiddenEdge`                  | Model     | Where a parked window sits on a display, and whether a frame sits there.                                                       |
@@ -227,25 +226,16 @@ flowchart LR
 | `OriginalFrames`              | Model     | The frame each maximized or filled window restores to, shared by its tabs.                                                     |
 | `DisplayArrangement`          | Model     | The connected displays, the primary first, and the display a frame is on.                                                      |
 | `DisplayLayouts`              | Model     | The last frame each window had on each display, kept after the display disconnects.                                            |
-| `Fit`                         | Model     | One frame moved between two visible frames, each axis keeping its share of the room.                                           |
 | `SavedState`                  | Model     | What the state file holds for one display, less the windows no longer open.                                                    |
 | `ParkingDesktop`              | macOS     | The `Desktop` that parks windows at the hidden edge of one display and reports `DesktopEvent`s.                                |
 | `SpaceAnchor`                 | macOS     | A clear 1x1 window on the managed Space of one display. Focusing it switches macOS to that Space.                              |
-| `Screens`                     | Engine    | The connected displays, the active display, and the screen parameters notification. `.system` reads `NSScreen`.                |
 | `RunningApplicationsObserver` | macOS     | The `NSWorkspace` notifications of the applications' lifecycle, and what to announce.                                          |
-| `ApplicationFilter`           | macOS     | Which applications are worth an AX subscription: not OttoWM, the lock screen or WebKit.                                        |
-| `WindowEvents`                | macOS     | The window events and the scans the observer reads: start, discover, inventory, stop.                                          |
+| `ApplicationFilter`           | macOS     | Which applications are worth an AX subscription: not OttoWM, nor the ones that never answer.                                   |
 | `AXWindowEvents`              | macOS     | The AX notifications of the watched applications, as `WindowEvent`s.                                                           |
 | `Applications`                | macOS     | The applications watched, and the window each `CGWindowID` belongs to.                                                         |
 | `Application`                 | macOS     | One watched application: its channel and subscription, the windows it reads, their ids.                                        |
-| `Subscription`                | macOS     | The AX notifications one element is subscribed to, and whether the attempt succeeded.                                          |
-| `AXNotifications`             | macOS     | The AX notification channel of one process: subscribe an element, invalidate the lot.                                          |
 | `AXWindow`                    | macOS     | One window: snapshot, frame writes, focus, tab count, read through `AXAccess`.                                                 |
 | `AXAccess`                    | macOS     | The raw AX calls: reads, writes, actions, window id, activation, frontmost application.                                        |
-| `OperationCache`              | macOS     | Holds one AX or CG read for the length of an operation.                                                                        |
-| `RoundTrips`                  | macOS     | Prices an operation in the calls it makes out of the process: how many, of what, cost.                                         |
-| `Signposts`                   | macOS     | The operation and round-trip intervals Instruments records.                                                                    |
-| `XDGDirectory`                | macOS     | The directory an XDG variable names, where the config and state files live.                                                    |
 | `Requirements`                | macOS     | The macOS settings the README lists, read from their `defaults` domains.                                                       |
 | `AppDelegate`                 | Lifecycle | The startup order.                                                                                                             |
 | `ConfigGate`                  | Lifecycle | The config startup gate: the error alert, and whether to relaunch or quit.                                                     |
@@ -253,12 +243,12 @@ flowchart LR
 | `AccessibilityPermission`     | Lifecycle | The startup gate, and the watch on the accessibility trust.                                                                    |
 | `ScreenLock`                  | Lifecycle | Reports whether the login window covers the session, and when it is uncovered.                                                 |
 | `Lifecycle`                   | Lifecycle | The transitions once it owns windows: `quit`, SIGTERM, relaunch, reload, unlock.                                               |
-| `AccessibilityAlert`          | UI        | The accessibility permission alerts: what they say and how they show.                                                          |
-| `ConfigAlert`                 | UI        | The config error alert UI.                                                                                                     |
+| `LoginItem`                   | Lifecycle | Launch at login, macOS 13 onwards.                                                                                             |
 | `Pagers`                      | UI        | The Pager of each display: the pager setting, the dismiss at quit, one window list read per check.                             |
-| `Pager`                       | UI        | The workspace tab over the parked windows of one display, the cue under it, and the corner masks.                              |
-| `Status`                      | UI        | The About window: reads the report while it is up, runs its buttons.                                                           |
-| `StatusWindow`                | UI        | The About panel UI: identity, status grid, buttons and links.                                                                  |
+| `Pager`                       | UI        | The workspace tab over the parked windows of one display, the secure input cue, and the corner masks.                          |
+| `Status`                      | UI        | The About window: its report and its buttons.                                                                                  |
+| `RoundTrips`                  | Infra     | Prices an operation in the calls it makes out of the process: how many, of what, cost.                                         |
+| `SkyLight`                    | Infra     | Looks up the private window server calls.                                                                                      |
 
 ## Flows
 
@@ -339,29 +329,11 @@ sequenceDiagram
     Note over Navigation: skipped when a window of the current workspace has the focus
 ```
 
-### Focus a neighbour window
+### Focus or reframe a window
 
-```mermaid
-sequenceDiagram
-    Displays->>Engine: handle(focus(direction))
-    Engine->>Navigation: focusedWindowOfCurrentWorkspace()
-    Engine->>WindowSystem: frames(of: the current workspace's windows that are not parked)
-    Engine->>Neighbors: nearest(to: direction)
-    Engine->>Desktop: focus(id)
-```
+`focus` picks the nearest window that way with `Neighbors`, among the windows of the current workspace on screen.
 
-### Change the frame of the focused window
-
-```mermaid
-sequenceDiagram
-    Displays->>Engine: handle(a frame action)
-    Engine->>Navigation: focusedWindowOfCurrentWorkspace()
-    Note over Engine: nothing for a parked window
-    Engine->>WindowPlacement: reframe(window, the FrameChange)
-    WindowPlacement->>OriginalFrames: originalFrame(of: id), for a maximize or a tile
-    WindowPlacement->>Desktop: reframe(id, change)
-    WindowPlacement->>OriginalFrames: record(the outcome)
-```
+The frame actions go through `WindowPlacement.reframe`, which keeps the original frame a second `maximize` or `tile` restores. `move-window` and `resize` leave a maximized window alone. A window in an arrangement may take another path, see below.
 
 ### Arrange the workspace
 
@@ -380,7 +352,9 @@ sequenceDiagram
     end
 ```
 
-A tall keeps a ratio and shares, so its slots follow the screen, and a resize, a move or a maximize of one of its windows changes it. An ocd keeps the frames it was fitted to: a resize or a move of one of its windows drops it, a maximize sends the window back to its slot, and a window on screen that it does not hold breaks it. The state file saves an arrangement beside its layout. An arrangement saved without one is a tall.
+A tall keeps a ratio and shares, so its slots follow the screen, and a resize or a move of one of its windows changes it. An ocd keeps the frames it was fitted to: a resize or a move of one of its windows drops it, and a window on screen that it does not hold breaks it. In both, `maximize` on a maximized window sends it back to its slot. The state file saves an arrangement beside its layout.
+
+macOS does not report the minimum size of a window, so it is learned from the windows that refuse their slot, and the layout is fitted again. When the windows do not fit the screen, they go back where they were.
 
 ### Manual navigation
 
@@ -406,7 +380,7 @@ sequenceDiagram
     Navigation->>WindowPlacement: switchTo(that window's workspace)
 ```
 
-A Space change also pulls a parked window back on screen when its full screen instance exits.
+macOS can also pull a parked window back on screen, as when another window of its application leaves full screen. OttoWM parks it again.
 
 ### Display change
 
@@ -438,7 +412,7 @@ An engine keeps its display id, so only its parked windows move: the frame remem
 
 ### Display removed
 
-Whether macOS has moved the windows of a removed display by the time the notification arrives is not verified, so nothing is read at the change. `WindowPlacement` records in `DisplayLayouts` each frame it reads or parks from, and the absorb works from those records.
+macOS may still be moving the windows of a removed display when the notification arrives, so their frames are not read then. `WindowPlacement` records in `DisplayLayouts` each frame it reads or parks from, and the absorb works from those records.
 
 ```mermaid
 sequenceDiagram
@@ -501,7 +475,7 @@ sequenceDiagram
     alt the config parses
         Bindings->>Hotkeys: stop(), then start() a new tap over the new Config
         Bindings->>AppDelegate: the new Config
-        Note over AppDelegate: sets Pagers.isEnabled and the spacing every desktop reads
+        Note over AppDelegate: applies the pager settings and the spacing
     else it does not
         Bindings-->>Lifecycle: the error, the old bindings stay up
         Lifecycle->>ConfigAlert: ask(error)
