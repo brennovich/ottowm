@@ -6,9 +6,10 @@ import Foundation
 enum ScreenCorner: CaseIterable {
     case topLeft, topRight, bottomLeft, bottomRight
 
-    /// Matches the window corner radius of the macOS version.
-    static func radius(on version: OperatingSystemVersion) -> CGFloat {
-        version.majorVersion >= 26 ? 16 : 9
+    /// Matches the window corner radius: `override` is the `NSConvolutionOverride1` default when set, in points, else the
+    /// macOS version's radius applies.
+    static func radius(override: CGFloat?, on version: OperatingSystemVersion) -> CGFloat {
+        override ?? (version.majorVersion >= 26 ? 16 : 9)
     }
 
     /// `screenFrame` is in AppKit coordinates.
@@ -44,6 +45,12 @@ enum ScreenCorner: CaseIterable {
         case .bottomLeft: return CGSize(width: -radius, height: radius)
         case .bottomRight: return CGSize(width: radius, height: radius)
         }
+    }
+
+    /// Set with `defaults write -g NSConvolutionOverride1 -float 10`; the global domain is in the standard search list.
+    static func radiusOverride(in defaults: UserDefaults) -> CGFloat? {
+        let key = "NSConvolutionOverride1"
+        return defaults.object(forKey: key) == nil ? nil : CGFloat(defaults.double(forKey: key))
     }
 
     /// The rotation of the top left mask that fits this corner, in radians.

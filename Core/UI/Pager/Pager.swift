@@ -8,7 +8,9 @@ final class Pager {
     private let cue = CueView()
     private let cuePanel: any Panel
     private let corners: [(corner: ScreenCorner, panel: any Panel)]
-    private let radius = ScreenCorner.radius(on: ProcessInfo.processInfo.operatingSystemVersion)
+    private let radius = ScreenCorner.radius(
+        override: ScreenCorner.radiusOverride(in: .standard), on: ProcessInfo.processInfo.operatingSystemVersion
+    )
     private let isOnScreen: (CGWindowID) -> Bool
     private var shown = false
     private var secureInputIsActive = false

@@ -1,15 +1,20 @@
 import XCTest
 
 final class ScreenCornerTests: XCTestCase {
-    func testTheRadiusFollowsTheWindowCornersOfTheMacOSVersion() {
-        let cases: [(majorVersion: Int, radius: CGFloat)] = [
-            (15, 9),
-            (26, 16),
+    func testTheRadiusIsTheAppKitOverrideOrElseTheWindowCornersOfTheMacOSVersion() {
+        let cases: [(override: CGFloat?, majorVersion: Int, radius: CGFloat)] = [
+            (nil, 15, 9),
+            (nil, 26, 16),
+            (10, 26, 10),
         ]
 
         for testCase in cases {
             let version = OperatingSystemVersion(majorVersion: testCase.majorVersion, minorVersion: 0, patchVersion: 0)
-            XCTAssertEqual(ScreenCorner.radius(on: version), testCase.radius, "macOS \(testCase.majorVersion)")
+            XCTAssertEqual(
+                ScreenCorner.radius(override: testCase.override, on: version),
+                testCase.radius,
+                "override \(String(describing: testCase.override)) on macOS \(testCase.majorVersion)"
+            )
         }
     }
 
