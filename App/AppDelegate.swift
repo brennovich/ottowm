@@ -54,6 +54,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     workspaces: parts.workspaces,
                     desktop: parts.desktop,
                     isOnScreen: isWindowOnScreen,
+                    hasRoundedTopCorners: Screens.hasRoundedTopCorners,
                     optionClicked: status.toggle
                 )
                 pagers.add(pager)

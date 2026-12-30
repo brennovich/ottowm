@@ -12,6 +12,11 @@ enum ScreenCorner: CaseIterable {
         override ?? (version.majorVersion >= 26 ? 16 : 9)
     }
 
+    /// The panel of a display with rounded top corners cuts them off already.
+    static func masked(topCornersAreRounded: Bool) -> [ScreenCorner] {
+        topCornersAreRounded ? [.bottomLeft, .bottomRight] : allCases
+    }
+
     /// `screenFrame` is in AppKit coordinates.
     func frame(in screenFrame: CGRect, radius: CGFloat) -> CGRect {
         let size = CGSize(width: radius, height: radius)

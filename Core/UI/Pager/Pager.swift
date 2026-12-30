@@ -12,6 +12,8 @@ final class Pager {
         override: ScreenCorner.radiusOverride(in: .standard), on: ProcessInfo.processInfo.operatingSystemVersion
     )
     private let isOnScreen: (CGWindowID) -> Bool
+    private let hasRoundedTopCorners: (DisplayID) -> Bool
+    private var maskedCorners: [ScreenCorner] = []
     private var shown = false
     private var secureInputIsActive = false
     private var tabArea = TabArea(display: .unknown)
@@ -28,10 +30,12 @@ final class Pager {
         workspaces: Workspaces,
         desktop: any Desktop,
         isOnScreen: @escaping (CGWindowID) -> Bool,
+        hasRoundedTopCorners: @escaping (DisplayID) -> Bool = { _ in false },
         optionClicked: @escaping () -> Void = {},
         panel: (NSWindow.Level, SlidingView) -> any Panel = { OverlayPanel(level: $0, content: $1) }
     ) {
         self.isOnScreen = isOnScreen
+        self.hasRoundedTopCorners = hasRoundedTopCorners
         tab.optionClicked = optionClicked
         // One level below pop-up menus: above every window and the Dock, below a menu opened over the corner.
         let tabLevel = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
@@ -63,7 +67,7 @@ final class Pager {
         guard shown else { return done() }
 
         shown = false
-        for (_, panel) in corners {
+        for (corner, panel) in corners where maskedCorners.contains(corner) {
             panel.conceal {}
         }
         tabPanel.conceal(then: done)
@@ -116,6 +120,17 @@ final class Pager {
         for (corner, panel) in corners {
             panel.setFrame(corner.frame(in: screenFrame, radius: radius), display: true)
         }
+        let masked = ScreenCorner.masked(topCornersAreRounded: hasRoundedTopCorners(display.id))
+        if shown {
+            for (corner, panel) in corners where masked.contains(corner) != maskedCorners.contains(corner) {
+                if masked.contains(corner) {
+                    panel.reveal()
+                } else {
+                    panel.conceal {}
+                }
+            }
+        }
+        maskedCorners = masked
     }
 
     private func reveal() {
@@ -123,7 +138,7 @@ final class Pager {
 
         shown = true
         tabPanel.reveal()
-        for (_, panel) in corners {
+        for (corner, panel) in corners where maskedCorners.contains(corner) {
             panel.reveal()
         }
         requestCheck()

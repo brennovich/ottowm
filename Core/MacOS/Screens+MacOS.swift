@@ -24,6 +24,17 @@ extension Screens {
     )
 }
 
+extension Screens {
+    /// AppKit does not report the shape of the panel. A display with a camera housing, reported as a top safe area, is
+    /// the built-in display of a MacBook whose panel rounds the top corners.
+    static func hasRoundedTopCorners(_ id: DisplayID) -> Bool {
+        guard #available(macOS 12, *), let screen = NSScreen.screens.first(where: { $0.displayID == id }) else {
+            return false
+        }
+        return screen.safeAreaInsets.top > 0
+    }
+}
+
 extension NSScreen {
     /// AppKit measures every frame from the bottom left of the primary display.
     static var primaryHeight: CGFloat? { screens.first?.frame.height }

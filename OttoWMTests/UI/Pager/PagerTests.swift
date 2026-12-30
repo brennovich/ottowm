@@ -13,11 +13,14 @@ final class PagerTests: XCTestCase {
         workspaces: Workspaces(tabGroups: TabGroups(tabCount: { _ in 1 }, frame: { _ in nil })),
         desktop: desktop,
         isOnScreen: { _ in self.tabOnScreen },
+        hasRoundedTopCorners: { $0 == Display.external.id },
         panel: { level, view in
             self.views.append(view)
             return StubPanel(level: level, content: view)
         }
     )
+
+    private var cornerMasksRevealed: [Bool] { views.suffix(4).map(\.isRevealed) }
 
     override func setUp() {
         super.setUp()
@@ -96,6 +99,25 @@ final class PagerTests: XCTestCase {
         pager.isEnabled = true
         pager.check(against: [1: CGRect(x: 2000, y: 1000, width: 800, height: 600)])
         XCTAssertTrue(pager.isRetracted)
+    }
+
+    func testOnlyTheBottomMasksShowOnADisplayWhosePanelRoundsTheTopCorners() {
+        desktop.report(.displayChange(DisplayChange(from: .standard, to: .external)))
+
+        pager.isEnabled = true
+
+        XCTAssertEqual(cornerMasksRevealed, [false, false, true, true])
+    }
+
+    func testTheMasksFollowTheDisplayChange() {
+        pager.isEnabled = true
+        XCTAssertEqual(cornerMasksRevealed, [true, true, true, true])
+
+        desktop.report(.displayChange(DisplayChange(from: .standard, to: .external)))
+        XCTAssertEqual(cornerMasksRevealed, [false, false, true, true])
+
+        desktop.report(.displayChange(DisplayChange(from: .external, to: .standard)))
+        XCTAssertEqual(cornerMasksRevealed, [true, true, true, true])
     }
 
     func testANativeSpaceChangeChecksAgain() {

@@ -18,6 +18,11 @@ final class ScreenCornerTests: XCTestCase {
         }
     }
 
+    func testADisplayWhosePanelRoundsTheTopCornersNeedsOnlyTheBottomMasks() {
+        XCTAssertEqual(ScreenCorner.masked(topCornersAreRounded: false), ScreenCorner.allCases)
+        XCTAssertEqual(ScreenCorner.masked(topCornersAreRounded: true), [.bottomLeft, .bottomRight])
+    }
+
     func testEachCornerSitsInItsCornerOfTheScreen() {
         let screenFrame = CGRect(x: 1792, y: -200, width: 2560, height: 1440)
 
