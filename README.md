@@ -55,7 +55,7 @@ OttoWM relies on the same strategy as [AeroSpace](https://nikitabobko.github.io/
   </tr>
   <tr>
     <td valign="top">The tab tells which workspace is current.</td>
-    <td valign="top">It squeezes against the screen edge while a window reaches into the corner, and comes back once the corner is free.</td>
+    <td valign="top">It squeezes against the screen edge while a window reaches into the corner, and comes back once the corner is free or while the pointer is over it.</td>
     <td valign="top">A pulse cue irradiates while an app holds secure input, e.g. a password field is focused, Password.app auth: every keystroke is withheld from OttoWM, so no binding works.</td>
   </tr>
 </table>

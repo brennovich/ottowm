@@ -20,6 +20,7 @@ final class PagerTests: XCTestCase {
         }
     )
 
+    private var tab: PagerTabView? { views.first as? PagerTabView }
     private var cornerMasksRevealed: [Bool] { views.suffix(4).map(\.isRevealed) }
 
     override func setUp() {
@@ -51,6 +52,46 @@ final class PagerTests: XCTestCase {
         pager.check(against: [1: away])
         XCTAssertFalse(pager.isRetracted)
         XCTAssertFalse(pager.isCueRetracted)
+    }
+
+    func testHoveringTheRetractedTabRestoresItUntilThePointerLeaves() {
+        pager.isEnabled = true
+        pager.check(against: [1: over])
+
+        tab?.hoverChanged?(true)
+        XCTAssertFalse(pager.isRetracted)
+        XCTAssertFalse(pager.isCueRetracted)
+
+        tab?.hoverChanged?(false)
+        XCTAssertTrue(pager.isRetracted)
+        XCTAssertTrue(pager.isCueRetracted)
+    }
+
+    func testACheckWhileTheTabIsHoveredLeavesItRestored() {
+        pager.isEnabled = true
+        tab?.hoverChanged?(true)
+
+        pager.check(against: [1: over])
+
+        XCTAssertFalse(pager.isRetracted)
+    }
+
+    func testAHoverIsForgottenWhereThePanelCanLeaveThePointerWithoutAnExit() {
+        let cases: [(name: String, leave: () -> Void)] = [
+            ("pager turned off and on", { self.pager.isEnabled = false; self.pager.isEnabled = true }),
+            ("native Space change", { self.desktop.report(.nativeSpaceChange) }),
+            ("display change", { self.desktop.report(.displayChange(DisplayChange(from: .standard, to: .standard))) }),
+        ]
+        pager.isEnabled = true
+
+        for testCase in cases {
+            tab?.hoverChanged?(true)
+
+            testCase.leave()
+            pager.check(against: [1: over])
+
+            XCTAssertTrue(pager.isRetracted, testCase.name)
+        }
     }
 
     func testTheCueShowsWhileSecureInputIsSet() {

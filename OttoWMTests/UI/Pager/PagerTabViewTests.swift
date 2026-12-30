@@ -41,6 +41,30 @@ final class PagerTabViewTests: XCTestCase {
         }
     }
 
+    func testAHoverStartsOverTheRetractedWidthAndEndsWhenThePointerLeavesTheTab() throws {
+        let window = NSWindow.offscreen(hosting: view)
+        var reported: [Bool] = []
+        view.hoverChanged = { reported.append($0) }
+
+        view.mouseMoved(with: try mouseEvent(.mouseMoved, at: CGPoint(x: 33, y: 20), in: window))
+        XCTAssertEqual(reported, [])
+
+        view.mouseEntered(with: try mouseEvent(.mouseMoved, at: CGPoint(x: 35, y: 20), in: window))
+        XCTAssertEqual(reported, [true])
+
+        view.mouseExited(with: try mouseEvent(.mouseMoved, at: CGPoint(x: -1, y: 20), in: window))
+        XCTAssertEqual(reported, [true, false])
+
+        view.mouseMoved(with: try mouseEvent(.mouseMoved, at: CGPoint(x: 35, y: 20), in: window))
+        XCTAssertEqual(reported, [true, false, true])
+    }
+
+    func testThePointerIsTrackedWhileOttoWMIsInactive() {
+        XCTAssertTrue(view.trackingAreas.contains {
+            $0.options.isSuperset(of: [.mouseEnteredAndExited, .mouseMoved, .activeAlways])
+        })
+    }
+
     func testPressingShrinksTheTabTowardTheScreenCorner() throws {
         let window = NSWindow.offscreen(hosting: view)
 
@@ -150,11 +174,12 @@ final class PagerTabViewTests: XCTestCase {
     private func mouseEvent(
         _ type: NSEvent.EventType,
         flags: NSEvent.ModifierFlags = [],
+        at location: CGPoint = CGPoint(x: 40, y: 20),
         in window: NSWindow
     ) throws -> NSEvent {
         try XCTUnwrap(NSEvent.mouseEvent(
             with: type,
-            location: CGPoint(x: 40, y: 20),
+            location: location,
             modifierFlags: flags,
             timestamp: 0,
             windowNumber: window.windowNumber,

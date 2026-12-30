@@ -1,7 +1,8 @@
 import AppKit
 
 /// The tab in the parking corner with the current workspace, and the masks that round the screen corners.
-/// The tab retracts while a window overlaps it, and the cue pulses under it while an app holds secure event input.
+/// The tab retracts while a window overlaps it and the pointer is not over it.
+/// The cue pulses under the tab while an app holds secure event input.
 final class Pager {
     private let tab = PagerTabView()
     private let tabPanel: any Panel
@@ -16,6 +17,8 @@ final class Pager {
     private var maskedCorners: [ScreenCorner] = []
     private var shown = false
     private var secureInputIsActive = false
+    private var isOverlapped = false
+    private var isHovered = false
     private var tabArea = TabArea(display: .unknown)
 
     /// `Pagers` sets it to schedule the check of every Pager.
@@ -47,6 +50,10 @@ final class Pager {
         let radius = radius
         corners = ScreenCorner.allCases.map { ($0, panel(maskLevel, Self.mask(of: $0, radius: radius))) }
 
+        tab.hoverChanged = { [weak self] hovered in
+            self?.isHovered = hovered
+            self?.updateRetraction()
+        }
         place(on: desktop.display)
         workspaces.startWatching { [weak self] event in self?.handle(event) }
         desktop.startWatching { [weak self] event in self?.handle(event) }
@@ -83,13 +90,24 @@ final class Pager {
     func check(against windowFrames: [CGWindowID: CGRect]) {
         guard shown, isOnScreen(CGWindowID(tabPanel.windowNumber)) else { return }
 
-        if tabArea.isOverlapped(by: windowFrames) {
+        isOverlapped = tabArea.isOverlapped(by: windowFrames)
+        updateRetraction()
+    }
+
+    private func updateRetraction() {
+        if isOverlapped, !isHovered {
             tab.retract()
             cue.retract()
         } else {
             tab.restore()
             cue.restore()
         }
+    }
+
+    /// The panel can leave the pointer here with no exit event, so the hover is dropped. The next pointer move sets it again.
+    private func dropHoverAndRequestCheck() {
+        isHovered = false
+        requestCheck()
     }
 
     private func handle(_ event: WorkspaceEvent) {
@@ -102,9 +120,9 @@ final class Pager {
         switch event {
         case let .displayChange(change):
             place(on: change.to)
-            requestCheck()
+            dropHoverAndRequestCheck()
         // The window list covers only the current Space.
-        case .nativeSpaceChange: requestCheck()
+        case .nativeSpaceChange: dropHoverAndRequestCheck()
         case .screenParametersChange: break
         }
     }
@@ -141,7 +159,7 @@ final class Pager {
         for (corner, panel) in corners where maskedCorners.contains(corner) {
             panel.reveal()
         }
-        requestCheck()
+        dropHoverAndRequestCheck()
         updateCue()
     }
 

@@ -8,7 +8,7 @@ enum TabShape {
     static let squeeze = CATransform3DMakeScale(retractedWidth / size.width, 1, 1)
 
     /// Covers the parked windows' 1px slivers; their 30pt shadow shows past it. At spacing 20 a maximized window ends where it starts.
-    private static let retractedWidth: CGFloat = 20
+    static let retractedWidth: CGFloat = 20
     private static let retractDuration: TimeInterval = 0.2
 
     private static let swoopWidth: CGFloat = 32

@@ -23,6 +23,8 @@ final class PagerTabView: SlidingView {
         didSet { applyStyle() }
     }
     var optionClicked: (() -> Void)?
+    /// True while the pointer is over the part of the tab that stays on screen when it retracts, and until it leaves the tab.
+    var hoverChanged: ((Bool) -> Void)?
 
     override var acceptsClicks: Bool { true }
 
@@ -37,6 +39,10 @@ final class PagerTabView: SlidingView {
         layerUsesCoreImageFilters = true
         addMaterial()
         applyStyle()
+        // `.activeAlways`: OttoWM is inactive except while an alert shows.
+        addTrackingArea(NSTrackingArea(
+            rect: bounds, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways], owner: self
+        ))
     }
 
     /// The material subview would otherwise take the clicks.
@@ -63,6 +69,18 @@ final class PagerTabView: SlidingView {
         press(false)
     }
 
+    override func mouseEntered(with event: NSEvent) {
+        reportHover(at: event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        reportHover(at: event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hoverChanged?(false)
+    }
+
     func show(workspace: Int) {
         guard isRevealed else { return number.set(workspace) }
 
@@ -74,6 +92,13 @@ final class PagerTabView: SlidingView {
         badgeLayer.transform = retracted
             ? CATransform3DMakeTranslation(TabShape.size.width - Self.badge.minX, 0, 0)
             : CATransform3DIdentity
+    }
+
+    /// The panel keeps the full tab's frame while the tab is retracted, so the pointer can be inside it and off the tab.
+    private func reportHover(at event: NSEvent) {
+        guard convert(event.locationInWindow, from: nil).x >= TabShape.size.width - TabShape.retractedWidth else { return }
+
+        hoverChanged?(true)
     }
 
     private func addMaterial() {
